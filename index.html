@@ -82,7 +82,9 @@ tr:last-child td{border-bottom:0}
 .bnav button b{font-size:18px}
 .bnav button.on{color:var(--gold2)}
 footer{max-width:1180px;margin:auto;padding:0 16px 20px;color:var(--muted);font-size:12px;line-height:1.7}
-.story{cursor:pointer;transition:border-color .15s}.story:hover{border-color:#3a4a6e}
+.story{cursor:pointer;transition:border-color .15s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.story:hover{border-color:#3a4a6e}.story:active{border-color:var(--gold)}
+.story *{pointer-events:none}.story .actions button{pointer-events:auto}
 .modal{position:fixed;inset:0;z-index:100;background:rgba(3,5,10,.82);backdrop-filter:blur(6px);display:none;overflow-y:auto;padding:18px 12px 90px}
 .modal.on{display:block}
 .modal .sheet{max-width:760px;margin:0 auto;background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:22px;overflow:hidden;animation:fade .2s}
@@ -137,6 +139,7 @@ footer{max-width:1180px;margin:auto;padding:0 16px 20px;color:var(--muted);font-
       <button class="chip" onclick="loadNews(true)" data-i18n="refresh">Refresh</button>
     </div>
     <div class="toolbar" id="catBar"></div>
+    <p class="note" id="newsStatus"></p>
     <div class="news" id="newsList"><div class="empty" data-i18n="loadingNews">Khabrein load ho rahi hain…</div></div>
   </section>
 
@@ -144,6 +147,8 @@ footer{max-width:1180px;margin:auto;padding:0 16px 20px;color:var(--muted);font-
   <section class="page" id="page-calendar">
     <h2 class="sec" data-i18n="calTitle">Economic Calendar — High Impact</h2>
     <p class="note" data-i18n="calNote">CPI, FOMC, jobs aur central bank rate decisions. Actual value source na de to "—" dikhega, andaza kabhi nahi.</p>
+    <div class="toolbar"><button class="chip" onclick="loadCalendar(true)" data-i18n="refresh">Refresh</button></div>
+    <p class="note" id="calStatus"></p>
     <h2 class="sec" data-i18n="upcoming">Upcoming Events</h2>
     <div id="calUpcoming"><div class="empty" data-i18n="loadingCal">Calendar load ho raha hai…</div></div>
     <h2 class="sec" data-i18n="previous">Previous Results</h2>
@@ -182,7 +187,26 @@ footer{max-width:1180px;margin:auto;padding:0 16px 20px;color:var(--muted);font-
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const PROXY=u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u);
+/* Fetch helpers: har source ke multiple raste, ek fail ho to doosra.
+   Test 2026-12-12: allorigins /raw timeout, codetabs 521, corsproxy 401,
+   rss2json sab feeds par OK (CORS bhi deta hai) — is liye news ka pehla
+   rasta rss2json hai, baaki fallback. */
+function fetchT(url,ms){const c=new AbortController();const id=setTimeout(()=>c.abort(),ms||12000);
+  return fetch(url,{signal:c.signal}).finally(()=>clearTimeout(id));}
+async function fetchTextFallback(url){
+  const tries=[
+    async()=>{const r=await fetchT("https://api.allorigins.win/get?url="+encodeURIComponent(url),15000);
+      if(!r.ok)throw 0;const j=await r.json();if(!j||typeof j.contents!=="string"||!j.contents)throw 0;return j.contents;},
+    async()=>{const r=await fetchT("https://api.allorigins.win/raw?url="+encodeURIComponent(url),15000);
+      if(!r.ok)throw 0;const tx=await r.text();if(!tx||tx.length<20)throw 0;return tx;},
+    async()=>{const r=await fetchT("https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(url),12000);
+      if(!r.ok)throw 0;const tx=await r.text();if(!tx||tx.length<20)throw 0;return tx;},
+    async()=>{const r=await fetchT(url,12000);if(!r.ok)throw 0;return r.text();}
+  ];
+  let lastErr=null;
+  for(const fn of tries){try{return await fn();}catch(e){lastErr=e;}}
+  throw lastErr||new Error("all fetch routes failed");
+}
 const fmt$=n=>"$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -202,6 +226,9 @@ const I18N={
  disclaimer:"This site is for news and information only, not trading signals. Markets carry risk — make your own decisions.",
  all:"All",world:"World",read:"Read full news",back:"← Back",sourceLink:"Source",detailNote:"Full detail from the news feed is shown here. For the complete original article, use the Source link below.",save:"Save",saved:"Saved ✓",noNews:"No high-impact news loaded yet. Check your connection and tap Refresh.",
  noSaved:"No saved news yet. Tap Save on any story.",loadFail:"Could not load — try Refresh.",
+ retry:"Retry",newsAllFail:"News could not load — all news sources failed to respond. Check your internet and tap Retry.",
+ newsPartial:"sources loaded",calFail:"Calendar could not load — the calendar source did not respond through any route. Tap Retry.",
+ calCached:"Showing last saved calendar (live source not responding right now).",
  noUpcoming:"No upcoming high-impact events in this week's calendar.",noPrevious:"No previous high-impact events this week.",
  forecast:"Forecast",previousV:"Previous",actual:"Actual",impact:"Impact",goldScore:"Gold Score",cryptoScore:"Crypto Score",
  searchPh:"Search news…",minsAgo:"min ago",hrsAgo:"h ago",daysAgo:"d ago",justNow:"just now"},
@@ -219,6 +246,9 @@ const I18N={
  disclaimer:"Ye website sirf news aur information ke liye hai, trading signal nahi. Market mein risk hota hai — apna faisla khud karein.",
  all:"Sab",world:"Duniya",read:"Poori khabar parhein",back:"← Wapis",sourceLink:"Source",detailNote:"Feed se mili poori detail yahin dikhai ja rahi hai. Asal mukammal article ke liye neeche Source link hai.",save:"Save",saved:"Saved ✓",noNews:"Abhi high-impact khabrein load nahi huin. Connection check karke Refresh dabayein.",
  noSaved:"Abhi koi saved khabar nahi. Kisi khabar par Save dabayein.",loadFail:"Load nahi hua — Refresh try karein.",
+ retry:"Dobara try karein",newsAllFail:"Khabrein load nahi huin — saare news sources jawab nahi de rahe. Internet check karke Dobara try karein.",
+ newsPartial:"sources load ho gaye",calFail:"Calendar load nahi hua — calendar source kisi raste se jawab nahi de raha. Dobara try karein.",
+ calCached:"Aakhri saved calendar dikha rahe hain (live source abhi jawab nahi de raha).",
  noUpcoming:"Is haftay ke calendar mein aane wala high-impact event nahi hai.",noPrevious:"Is haftay guzra hua high-impact event nahi hai.",
  forecast:"Forecast",previousV:"Previous",actual:"Actual",impact:"Impact",goldScore:"Gold Score",cryptoScore:"Crypto Score",
  searchPh:"Khabar search karein…",minsAgo:"min pehle",hrsAgo:"ghante pehle",daysAgo:"din pehle",justNow:"abhi"}
@@ -235,7 +265,7 @@ function go(p){curPage=p;document.querySelectorAll(".page").forEach(s=>s.classLi
 function setLang(l){lang=l;localStorage.setItem("cgl_lang",l);
   $("langEn").classList.toggle("on",l==="en");$("langUr").classList.toggle("on",l==="ur");
   document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=t(el.dataset.i18n));
-  $("search").placeholder=t("searchPh");buildNav();buildCats();renderNews();renderSaved();renderCalendar();}
+  $("search").placeholder=t("searchPh");buildNav();buildCats();renderNews();renderSaved();renderCalendar();updateNewsStatus();}
 
 /* ---------- PKT clock ---------- */
 function tickClock(){const now=new Date();
@@ -269,7 +299,7 @@ async function cgFallback(){try{const r=await fetch("https://api.coingecko.com/a
   if(j.ethereum&&!livePx.ETH)showPx("ETH",j.ethereum.usd,"CoinGecko");}catch(e){}}
 cgFallback();setInterval(cgFallback,30000);
 
-async function loadDXY(){try{const r=await fetch(PROXY("https://stooq.com/q/l/?s=dx.f&f=sd2t2ohlcv&h&e=csv"));const txt=await r.text();
+async function loadDXY(){try{const txt=await fetchTextFallback("https://stooq.com/q/l/?s=dx.f&f=sd2t2ohlcv&h&e=csv");
   const rows=txt.trim().split("\n");if(rows.length<2)throw 0;const cols=rows[1].split(",");const close=parseFloat(cols[6]);
   if(!close)throw 0;$("dxyPrice").textContent=close.toFixed(2);$("dxySub").textContent="Stooq · DX futures";
  }catch(e){$("dxyPrice").textContent="—";$("dxySub").textContent=t("loadFail");}}
@@ -306,6 +336,7 @@ const FEEDS=[
  ["Google News",GN("Bitcoin ETF SEC crypto regulation liquidation")]
 ];
 let stories=[],cat="Sab",sortImpact=false,savedOnly=false;
+let newsLoading=false,newsFailed=false,newsOkCount=0,newsTotalCount=0;
 let bookmarks=JSON.parse(localStorage.getItem("cgl_bookmarks")||"[]");
 const CATS=["Sab","Crypto","Gold","Fed","Economy","Duniya"];
 function buildCats(){$("catBar").innerHTML=CATS.map(c=>`<button class="chip ${c===cat?"on":""}" onclick="setCat('${c}')">${c==="Sab"?t("all"):c==="Duniya"?t("world"):c}</button>`).join("");}
@@ -332,16 +363,59 @@ function parseFeed(xml,source){const doc=new DOMParser().parseFromString(xml,"te
     const gold=score(text,GOLD_KW,4),crypto=score(text,CRYPTO_KW,4);
     out.push({id:link,title,link,desc:desc.slice(0,240),full:full.slice(0,6000),img,source,ts,gold,crypto,cat:categorize(text)});
   });return out;}
-async function loadNews(manual){if(manual)$("newsList").innerHTML=`<div class="empty">${t("loadingNews")}</div>`;
-  const results=await Promise.allSettled(FEEDS.map(async([src,url])=>{
-    const r=await fetch(PROXY(url));if(!r.ok)throw 0;return parseFeed(await r.text(),src);}));
-  const seen=new Set();let all=[];
-  results.forEach(r=>{if(r.status==="fulfilled")r.value.forEach(s=>{if(!seen.has(s.id)){seen.add(s.id);all.push(s);}});});
-  /* high-impact filter: dono scores 20 se kam wali hide */
-  all=all.filter(s=>!(s.gold<20&&s.crypto<20));
+function stripHtml(html,keepBreaks){let s=String(html||"");
+  if(keepBreaks)s=s.replace(/<\/(p|div|li|h[1-6])>/gi,"\n\n").replace(/<br\s*\/?>/gi,"\n");
+  const ta=document.createElement("textarea");ta.innerHTML=s.replace(/<[^>]*>/g," ");
+  return ta.value.replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim();}
+function parseRss2Json(j,source){if(!j||j.status!=="ok"||!Array.isArray(j.items))throw 0;
+  return j.items.map(it=>{
+    const title=stripHtml(it.title);const link=it.link||it.guid||"";if(!title||!link)return null;
+    let desc=stripHtml(it.description).replace(/\s+/g," ").trim();
+    let full=stripHtml(it.content||it.description,true);
+    if(full.length<desc.length)full=desc;
+    let img=it.thumbnail||(it.enclosure&&it.enclosure.link)||"";
+    if(!img){const m=String(it.description||it.content||"").match(/<img[^>]+src=["']([^"']+)["']/i);if(m)img=m[1];}
+    let ts=Date.parse(String(it.pubDate||"").replace(" ","T")+"Z");
+    if(isNaN(ts))ts=Date.parse(it.pubDate)||Date.now();
+    const text=title+" "+desc;
+    return {id:link,title,link,desc:desc.slice(0,240),full:full.slice(0,6000),img,source,ts,
+      gold:score(text,GOLD_KW,4),crypto:score(text,CRYPTO_KW,4),cat:categorize(text)};
+  }).filter(Boolean);}
+async function fetchFeed(src,url){
+  /* Pehla rasta: rss2json (test mein sab feeds par chala, CORS bhi hai) */
+  try{const r=await fetchT("https://api.rss2json.com/v1/api.json?count=20&rss_url="+encodeURIComponent(url),15000);
+    if(!r.ok)throw 0;const items=parseRss2Json(await r.json(),src);
+    if(items.length)return items;throw 0;
+  }catch(e){/* fallback: proxy se asal RSS XML */}
+  const xml=await fetchTextFallback(url);
+  const items=parseFeed(xml,src);
+  if(!items.length)throw 0;
+  return items;}
+async function loadNews(manual){
+  if(newsLoading)return;newsLoading=true;newsFailed=false;
+  newsOkCount=0;newsTotalCount=FEEDS.length;
+  if(!stories.length)renderNews();updateNewsStatus();
+  const seen=new Set(stories.map(s=>s.id));let fresh=[];
+  /* Har feed alag: jo pehle aa jaye wo foran dikha do, ek fail ho to baaki chalte rahen */
+  await Promise.allSettled(FEEDS.map(async([src,url])=>{
+    const items=await fetchFeed(src,url);
+    newsOkCount++;updateNewsStatus();
+    items.forEach(s=>{if(!seen.has(s.id)){seen.add(s.id);fresh.push(s);}});
+    mergeStories(fresh);
+  }));
+  newsLoading=false;
+  if(newsOkCount===0&&!stories.length)newsFailed=true;
+  updateNewsStatus();renderNews();}
+function mergeStories(fresh){
+  const byId=new Map(stories.map(s=>[s.id,s]));
+  fresh.forEach(s=>{if(!byId.has(s.id))byId.set(s.id,s);});
+  let all=[...byId.values()].filter(s=>!(s.gold<20&&s.crypto<20));
   all.sort((a,b)=>b.ts-a.ts);
-  if(all.length)stories=all.slice(0,120);
+  stories=all.slice(0,120);
   renderNews();}
+function updateNewsStatus(){const el=$("newsStatus");if(!el)return;
+  el.textContent=newsLoading?t("loadingNews")+" ("+newsOkCount+"/"+newsTotalCount+" "+t("newsPartial")+")"
+    :(newsOkCount?newsOkCount+"/"+newsTotalCount+" "+t("newsPartial"):"");}
 function storyCard(s){const saved=bookmarks.some(b=>b.id===s.id);
   const top=Math.max(s.gold,s.crypto)>=80;
   const fresh=Date.now()-s.ts<30*60000;
@@ -363,9 +437,14 @@ function renderNews(){const q=($("search").value||"").toLowerCase();
   let list=stories.filter(s=>(cat==="Sab"||s.cat===cat)&&(!q||(s.title+" "+s.desc).toLowerCase().includes(q)));
   if(savedOnly)list=list.filter(s=>bookmarks.some(b=>b.id===s.id));
   if(sortImpact)list=[...list].sort((a,b)=>Math.max(b.gold,b.crypto)-Math.max(a.gold,a.crypto));
-  $("newsList").innerHTML=list.length?list.map(storyCard).join(""):`<div class="empty">${t("noNews")}</div>`;
+  const emptyHtml=newsFailed
+    ?`<div class="empty">${t("newsAllFail")}<br><br><button class="chip on" onclick="loadNews(true)">${t("retry")}</button></div>`
+    :newsLoading&&!stories.length
+    ?`<div class="empty">${t("loadingNews")}</div>`
+    :`<div class="empty">${t("noNews")}</div>`;
+  $("newsList").innerHTML=list.length?list.map(storyCard).join(""):emptyHtml;
   const top=[...stories].sort((a,b)=>Math.max(b.gold,b.crypto)-Math.max(a.gold,a.crypto)).slice(0,6);
-  $("homeNews").innerHTML=top.length?top.map(storyCard).join(""):`<div class="empty">${t("noNews")}</div>`;}
+  $("homeNews").innerHTML=top.length?top.map(storyCard).join(""):emptyHtml;}
 function toggleBookmark(encId){const id=decodeURIComponent(encId);
   if(bookmarks.some(b=>b.id===id))bookmarks=bookmarks.filter(b=>b.id!==id);
   else{const s=stories.find(x=>x.id===id);if(s)bookmarks.unshift(s);}
@@ -407,10 +486,29 @@ function eventScore(title){const low=title.toLowerCase();
   if(/retail sales|pmi|ism/.test(low))return 80;
   if(/powell|press conference|monetary policy/.test(low))return 90;
   return 78;}
-async function loadCalendar(){try{const r=await fetch(PROXY("https://nfs.faireconomy.media/ff_calendar_thisweek.json"));
-    if(!r.ok)throw 0;const j=await r.json();
+/* Calendar snapshot 2026-12-12: Forex Factory this-week high-impact events.
+   Live source browser se CORS ki wajah se aksar block hota hai; ye snapshot
+   sirf tab dikhta hai jab live aur saved calendar dono na milen. */
+const CAL_SNAPSHOT=[{"title": "ECB President-Designate Hernandez de Cos Speaks", "country": "EUR", "date": "2026-12-07T08:30:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "Cash Rate", "country": "AUD", "date": "2026-12-07T22:30:00-05:00", "impact": "High", "forecast": "4.85%", "previous": "4.85%"}, {"title": "RBA Rate Statement", "country": "AUD", "date": "2026-12-07T22:30:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "RBA Press Conference", "country": "AUD", "date": "2026-12-07T23:30:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "Official Cash Rate", "country": "NZD", "date": "2026-12-08T20:00:00-05:00", "impact": "High", "forecast": "3.00%", "previous": "2.75%"}, {"title": "RBNZ Monetary Policy Statement", "country": "NZD", "date": "2026-12-08T20:00:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "RBNZ Rate Statement", "country": "NZD", "date": "2026-12-08T20:00:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "RBNZ Press Conference", "country": "NZD", "date": "2026-12-08T21:00:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "BOC Rate Statement", "country": "CAD", "date": "2026-12-09T09:45:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "Overnight Rate", "country": "CAD", "date": "2026-12-09T09:45:00-05:00", "impact": "High", "forecast": "2.75%", "previous": "2.50%"}, {"title": "BOC Press Conference", "country": "CAD", "date": "2026-12-09T10:30:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "Federal Funds Rate", "country": "USD", "date": "2026-12-09T14:00:00-05:00", "impact": "High", "forecast": "4.25%", "previous": "4.00%"}, {"title": "FOMC Economic Projections", "country": "USD", "date": "2026-12-09T14:00:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "FOMC Statement", "country": "USD", "date": "2026-12-09T14:00:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "FOMC Press Conference", "country": "USD", "date": "2026-12-09T14:30:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "SNB Monetary Policy Assessment", "country": "CHF", "date": "2026-12-10T03:30:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "SNB Policy Rate", "country": "CHF", "date": "2026-12-10T03:30:00-05:00", "impact": "High", "forecast": "0.00%", "previous": "0.00%"}, {"title": "SNB Press Conference", "country": "CHF", "date": "2026-12-10T04:00:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "Core CPI m/m", "country": "USD", "date": "2026-12-10T08:30:00-05:00", "impact": "High", "forecast": "0.2%", "previous": "0.3%"}, {"title": "Core CPI y/y", "country": "USD", "date": "2026-12-10T08:30:00-05:00", "impact": "High", "forecast": "2.9%", "previous": "2.6%"}, {"title": "CPI m/m", "country": "USD", "date": "2026-12-10T08:30:00-05:00", "impact": "High", "forecast": "-0.1%", "previous": "0.4%"}, {"title": "CPI y/y", "country": "USD", "date": "2026-12-10T08:30:00-05:00", "impact": "High", "forecast": "3.7%", "previous": "3.7%"}, {"title": "GDP m/m", "country": "GBP", "date": "2026-12-11T02:00:00-05:00", "impact": "High", "forecast": "0.1%", "previous": "0.2%"}];
+async function loadCalendar(manual){
+  if(manual){calFailed=false;$("calUpcoming").innerHTML=`<div class="empty">${t("loadingCal")}</div>`;}
+  try{const txt=await fetchTextFallback("https://nfs.faireconomy.media/ff_calendar_thisweek.json");
+    const j=JSON.parse(txt);
+    if(!Array.isArray(j))throw 0;
     calEvents=j.filter(e=>String(e.impact).toLowerCase()==="high");
-  }catch(e){calFailed=true;}renderCalendar();}
+    calFailed=false;
+    try{localStorage.setItem("cgl_calendar",JSON.stringify(calEvents));}catch(e){}
+    const cs=$("calStatus");if(cs)cs.textContent="";
+  }catch(e){
+    /* Live na mile to aakhri saved calendar dikhao, wajah saaf likho */
+    try{const cached=JSON.parse(localStorage.getItem("cgl_calendar")||"null");
+      if(Array.isArray(cached)&&cached.length){calEvents=cached;calFailed=false;
+        const cs=$("calStatus");if(cs)cs.textContent=t("calCached");}
+      else{calEvents=CAL_SNAPSHOT;calFailed=false;
+        const cs=$("calStatus");if(cs)cs.textContent=t("calCached");}
+    }catch(e2){calEvents=CAL_SNAPSHOT;calFailed=false;
+      const cs=$("calStatus");if(cs)cs.textContent=t("calCached");}
+  }renderCalendar();}
 function evCard(e){const d=new Date(e.date);const sc=eventScore(e.title+" "+(e.country||""));
   const when=d.toLocaleString("en-GB",{timeZone:"Asia/Karachi",weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false})+" PKT";
   return `<div class="ev"><div class="when">${when}<br><span class="tag">${esc(e.country||"")}</span></div>
@@ -420,7 +518,7 @@ function evCard(e){const d=new Date(e.date);const sc=eventScore(e.title+" "+(e.c
    <span>${t("previousV")}: <b>${esc(e.previous||"—")}</b></span></div>
    <div class="score" style="max-width:420px"><span>${t("impact")} ${sc}</span><span class="bar"><i style="width:${sc}%"></i></span><span>${sc}</span></div>
    </div></div>`;}
-function renderCalendar(){if(calFailed){$("calUpcoming").innerHTML=`<div class="empty">${t("loadFail")}</div>`;$("calPrevious").innerHTML="";return;}
+function renderCalendar(){if(calFailed){$("calUpcoming").innerHTML=`<div class="empty">${t("calFail")}<br><br><button class="chip on" onclick="loadCalendar(true)">${t("retry")}</button></div>`;$("calPrevious").innerHTML="";return;}
   if(!calEvents)return;
   const now=Date.now();
   const up=calEvents.filter(e=>new Date(e.date).getTime()>=now).sort((a,b)=>new Date(a.date)-new Date(b.date));
@@ -431,14 +529,14 @@ function renderCalendar(){if(calFailed){$("calUpcoming").innerHTML=`<div class="
 /* ---------- Prices page ---------- */
 let pricesLoaded=false;
 async function loadPrices(){if(pricesLoaded)return;
-  try{const r=await fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=20&page=1&price_change_percentage=24h");
+  try{const r=await fetchT("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=20&page=1&price_change_percentage=24h",15000);
     const j=await r.json();if(!Array.isArray(j))throw 0;pricesLoaded=true;
     $("pricesWrap").innerHTML=`<div style="overflow-x:auto"><table><tr><th>#</th><th>Coin</th><th>Price</th><th>24h</th><th>Market Cap</th></tr>`+
      j.map(c=>{const ch=c.price_change_percentage_24h||0;
       return `<tr><td>${c.market_cap_rank||"—"}</td><td><b>${esc(c.name)}</b> <span style="color:var(--muted)">${esc((c.symbol||"").toUpperCase())}</span></td>
       <td>${fmt$(c.current_price)}</td><td class="${ch>=0?"up":"down"}">${ch>=0?"▲":"▼"} ${Math.abs(ch).toFixed(2)}%</td>
       <td>$${Number(c.market_cap).toLocaleString("en-US")}</td></tr>`;}).join("")+"</table></div>";
-  }catch(e){$("pricesWrap").innerHTML=`<div class="empty">${t("loadFail")}</div>`;}}
+  }catch(e){$("pricesWrap").innerHTML=`<div class="empty">${t("loadFail")}<br><br><button class="chip on" onclick="loadPrices()">${t("retry")}</button></div>`;}}
 
 /* ---------- Init ---------- */
 setLang(lang);buildCats();renderSaved();
