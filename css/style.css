@@ -103,3 +103,9 @@ footer{max-width:1180px;margin:auto;padding:0 16px 20px;color:var(--muted);font-
 .mkt .sub2{color:var(--muted);font-size:12px;font-weight:700}
 .vol-high{color:#ff6b7a}.vol-med{color:#ffd400}.vol-low{color:#2ee59d}
 @media(max-width:720px){nav.top{display:none}.bnav{display:flex}.clock{display:none}.ev{grid-template-columns:1fr}.news{grid-template-columns:1fr}}
+
+.caltabs .chip{padding:11px 20px;font-size:14px}
+.calday{font-size:17px;margin:22px 0 12px;padding:10px 16px;background:var(--card2);border:1px solid var(--line);border-radius:12px;text-align:center;color:var(--gold2)}
+.ev .when .timebadge{display:inline-block;font-size:14px;padding:4px 11px}
+.ev .score10{display:grid;grid-template-columns:86px 1fr 58px;gap:8px;align-items:center;font-size:12px;font-weight:900;color:var(--muted);max-width:460px}
+.ev .score10 .num{color:var(--gold2);font-size:15px}

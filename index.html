@@ -57,9 +57,14 @@
   <section class="page" id="page-calendar">
     <h2 class="sec" data-i18n="calTitle">Economic Calendar — High Impact</h2>
     <p class="note" data-i18n="calNote">CPI, FOMC, jobs aur central bank rate decisions. Actual value source na de to "—" dikhega, andaza kabhi nahi.</p>
-    <div class="toolbar"><button class="chip" onclick="loadCalendar(true)" data-i18n="refresh">Refresh</button></div>
+    <div class="toolbar caltabs" id="calTabs">
+      <button class="chip" data-cal="today" onclick="setCalTab('today')" data-i18n="today">Today</button>
+      <button class="chip" data-cal="tomorrow" onclick="setCalTab('tomorrow')" data-i18n="tomorrow">Tomorrow</button>
+      <button class="chip" data-cal="thisweek" onclick="setCalTab('thisweek')" data-i18n="thisWeek">This Week</button>
+      <button class="chip" data-cal="nextweek" onclick="setCalTab('nextweek')" data-i18n="nextWeek">Next Week</button>
+      <button class="chip" onclick="loadCalendar(true)" data-i18n="refresh">Refresh</button>
+    </div>
     <p class="note" id="calStatus"></p>
-    <h2 class="sec" data-i18n="upcoming">Upcoming Events</h2>
     <div id="calUpcoming"><div class="empty" data-i18n="loadingCal">Calendar load ho raha hai…</div></div>
     <h2 class="sec" data-i18n="previous">Previous Results</h2>
     <div id="calPrevious"></div>

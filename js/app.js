@@ -44,7 +44,7 @@ const I18N={
  calCached:"Showing last saved calendar (live source not responding right now).",
  noUpcoming:"No upcoming high-impact events in this week's calendar.",noPrevious:"No previous high-impact events this week.",
  forecast:"Forecast",previousV:"Previous",actual:"Actual",impact:"Impact",goldScore:"Gold Score",cryptoScore:"Crypto Score",
- searchPh:"Search news…",dirNote:"Expected direction from keywords — not a guarantee.",srcName:"Source",minsAgo:"min ago",hrsAgo:"h ago",daysAgo:"d ago",justNow:"just now"},
+ today:"Today",tomorrow:"Tomorrow",thisWeek:"This Week",nextWeek:"Next Week",noEventsTab:"No high-impact events in this period.",nextNotPublished:"Next week calendar source ne abhi publish nahi kiya — jaise hi publish hoga, yahan aa jayega.",searchPh:"Search news…",dirNote:"Expected direction from keywords — not a guarantee.",srcName:"Source",minsAgo:"min ago",hrsAgo:"h ago",daysAgo:"d ago",justNow:"just now"},
  ur:{home:"Home",news:"Khabrein",calendar:"Calendar",prices:"Prices",profile:"Profile",
  goldSub:"Live gold price, har 5 second update",topImpact:"Sab Se Zyada Asar Wali Khabrein",
  topImpactNote:"Sirf high-impact news — halki khabrein filter ho jati hain. Har khabar par Gold aur Crypto score hai.",
@@ -64,7 +64,7 @@ const I18N={
  calCached:"Aakhri saved calendar dikha rahe hain (live source abhi jawab nahi de raha).",
  noUpcoming:"Is haftay ke calendar mein aane wala high-impact event nahi hai.",noPrevious:"Is haftay guzra hua high-impact event nahi hai.",
  forecast:"Forecast",previousV:"Previous",actual:"Actual",impact:"Impact",goldScore:"Gold Score",cryptoScore:"Crypto Score",
- searchPh:"Khabar search karein…",dirNote:"Keyword se expected direction hai — guarantee nahi.",srcName:"Source",minsAgo:"min pehle",hrsAgo:"ghante pehle",daysAgo:"din pehle",justNow:"abhi"}
+ today:"Aaj (Today)",tomorrow:"Kal (Tomorrow)",thisWeek:"Is Hafta (This Week)",nextWeek:"Agla Hafta (Next Week)",noEventsTab:"Is period mein high-impact event nahi hai.",nextNotPublished:"Agla hafta calendar source ne abhi publish nahi kiya — jaise hi publish hoga, yahan aa jayega.",searchPh:"Khabar search karein…",dirNote:"Keyword se expected direction hai — guarantee nahi.",srcName:"Source",minsAgo:"min pehle",hrsAgo:"ghante pehle",daysAgo:"din pehle",justNow:"abhi"}
 };
 let lang=localStorage.getItem("cgl_lang")||"ur";
 const t=k=>(I18N[lang]&&I18N[lang][k])||I18N.en[k]||k;
@@ -88,47 +88,127 @@ function eventScore(title){const low=title.toLowerCase();
   if(/rate decision|official bank rate|policy rate|interest rate/.test(low))return 94;
   if(/nonfarm|non-farm|employment change|unemployment claims|jobless/.test(low))return 92;
   if(/gdp/.test(low))return 85;
-  if(/retail sales|pmi|ism/.test(low))return 80;
+  if(/pce|personal income/.test(low))return 90;
+  if(/ppi|producer price/.test(low))return 88;
+  if(/unemployment claims|jobless claims/.test(low))return 86;
+  if(/retail sales/.test(low))return 84;
+  if(/pmi|ism/.test(low))return 80;
+  if(/crude oil inventories/.test(low))return 75;
+  if(/consumer sentiment/.test(low))return 72;
   if(/powell|press conference|monetary policy/.test(low))return 90;
   return 78;}
 /* Calendar snapshot 2026-12-12: Forex Factory this-week high-impact events.
    Live source browser se CORS ki wajah se aksar block hota hai; ye snapshot
    sirf tab dikhta hai jab live aur saved calendar dono na milen. */
 const CAL_SNAPSHOT=[{"title": "ECB President-Designate Hernandez de Cos Speaks", "country": "EUR", "date": "2026-12-07T08:30:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "Cash Rate", "country": "AUD", "date": "2026-12-07T22:30:00-05:00", "impact": "High", "forecast": "4.85%", "previous": "4.85%"}, {"title": "RBA Rate Statement", "country": "AUD", "date": "2026-12-07T22:30:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "RBA Press Conference", "country": "AUD", "date": "2026-12-07T23:30:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "Official Cash Rate", "country": "NZD", "date": "2026-12-08T20:00:00-05:00", "impact": "High", "forecast": "3.00%", "previous": "2.75%"}, {"title": "RBNZ Monetary Policy Statement", "country": "NZD", "date": "2026-12-08T20:00:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "RBNZ Rate Statement", "country": "NZD", "date": "2026-12-08T20:00:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "RBNZ Press Conference", "country": "NZD", "date": "2026-12-08T21:00:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "BOC Rate Statement", "country": "CAD", "date": "2026-12-09T09:45:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "Overnight Rate", "country": "CAD", "date": "2026-12-09T09:45:00-05:00", "impact": "High", "forecast": "2.75%", "previous": "2.50%"}, {"title": "BOC Press Conference", "country": "CAD", "date": "2026-12-09T10:30:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "Federal Funds Rate", "country": "USD", "date": "2026-12-09T14:00:00-05:00", "impact": "High", "forecast": "4.25%", "previous": "4.00%"}, {"title": "FOMC Economic Projections", "country": "USD", "date": "2026-12-09T14:00:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "FOMC Statement", "country": "USD", "date": "2026-12-09T14:00:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "FOMC Press Conference", "country": "USD", "date": "2026-12-09T14:30:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "SNB Monetary Policy Assessment", "country": "CHF", "date": "2026-12-10T03:30:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "SNB Policy Rate", "country": "CHF", "date": "2026-12-10T03:30:00-05:00", "impact": "High", "forecast": "0.00%", "previous": "0.00%"}, {"title": "SNB Press Conference", "country": "CHF", "date": "2026-12-10T04:00:00-05:00", "impact": "High", "forecast": "", "previous": ""}, {"title": "Core CPI m/m", "country": "USD", "date": "2026-12-10T08:30:00-05:00", "impact": "High", "forecast": "0.2%", "previous": "0.3%"}, {"title": "Core CPI y/y", "country": "USD", "date": "2026-12-10T08:30:00-05:00", "impact": "High", "forecast": "2.9%", "previous": "2.6%"}, {"title": "CPI m/m", "country": "USD", "date": "2026-12-10T08:30:00-05:00", "impact": "High", "forecast": "-0.1%", "previous": "0.4%"}, {"title": "CPI y/y", "country": "USD", "date": "2026-12-10T08:30:00-05:00", "impact": "High", "forecast": "3.7%", "previous": "3.7%"}, {"title": "GDP m/m", "country": "GBP", "date": "2026-12-11T02:00:00-05:00", "impact": "High", "forecast": "0.1%", "previous": "0.2%"}];
+/* Next-week snapshot 2026-12-12: Forex Factory nextweek file abhi 404 hai
+   (publish nahi hua). Ye events Investing.com calendar (user screenshot) aur
+   Briefing/FXStreet week-ahead se confirm kiye gaye asal events hain.
+   Jaise hi live nextweek file publish hogi, live data in par tarjeeh lega
+   (dedupe: same date+title wala snapshot event hat jata hai). */
+const CAL_NEXT_SNAPSHOT=[
+ {"title":"CPI m/m","country":"CAD","date":"2026-12-14T08:30:00-05:00","impact":"High","forecast":"","previous":""},
+ {"title":"Claimant Count Change","country":"GBP","date":"2026-12-15T02:00:00-05:00","impact":"High","forecast":"","previous":""},
+ {"title":"PPI m/m","country":"USD","date":"2026-12-15T08:30:00-05:00","impact":"High","forecast":"-0.1%","previous":"0.3%"},
+ {"title":"Core PPI m/m","country":"USD","date":"2026-12-15T08:30:00-05:00","impact":"High","forecast":"0.2%","previous":"0.3%"},
+ {"title":"CPI y/y","country":"GBP","date":"2026-12-16T02:00:00-05:00","impact":"High","forecast":"","previous":""},
+ {"title":"Retail Sales m/m","country":"USD","date":"2026-12-16T08:30:00-05:00","impact":"High","forecast":"0.1%","previous":"0.2%"},
+ {"title":"Core Retail Sales m/m","country":"USD","date":"2026-12-16T08:30:00-05:00","impact":"High","forecast":"0.4%","previous":"0.6%"},
+ {"title":"S&P Global Manufacturing PMI","country":"USD","date":"2026-12-16T09:45:00-05:00","impact":"High","forecast":"","previous":"53.8"},
+ {"title":"S&P Global Services PMI","country":"USD","date":"2026-12-16T09:45:00-05:00","impact":"High","forecast":"","previous":"53.8"},
+ {"title":"Crude Oil Inventories","country":"USD","date":"2026-12-16T10:30:00-05:00","impact":"High","forecast":"","previous":"2.360M"},
+ {"title":"GDP q/q","country":"NZD","date":"2026-12-16T16:45:00-05:00","impact":"High","forecast":"","previous":""},
+ {"title":"Employment Change","country":"AUD","date":"2026-12-16T19:30:00-05:00","impact":"High","forecast":"","previous":""},
+ {"title":"Official Bank Rate","country":"GBP","date":"2026-12-17T07:00:00-05:00","impact":"High","forecast":"4.25%","previous":"4.00%"},
+ {"title":"Main Refinancing Rate","country":"EUR","date":"2026-12-17T08:15:00-05:00","impact":"High","forecast":"2.75%","previous":"2.50%"},
+ {"title":"ECB Press Conference","country":"EUR","date":"2026-12-17T08:45:00-05:00","impact":"High","forecast":"","previous":""},
+ {"title":"Unemployment Claims","country":"USD","date":"2026-12-17T08:30:00-05:00","impact":"High","forecast":"","previous":"193K"},
+ {"title":"National Core CPI y/y","country":"JPY","date":"2026-12-17T18:30:00-05:00","impact":"High","forecast":"","previous":""},
+ {"title":"BOJ Policy Rate","country":"JPY","date":"2026-12-17T22:00:00-05:00","impact":"High","forecast":"1.50%","previous":"1.25%"},
+ {"title":"Core PCE Price Index m/m","country":"USD","date":"2026-12-18T08:30:00-05:00","impact":"High","forecast":"","previous":""},
+ {"title":"Revised UoM Consumer Sentiment","country":"USD","date":"2026-12-18T10:00:00-05:00","impact":"High","forecast":"","previous":"55.7"}
+];
+let calNextLive=false;
+function mergeCal(live){
+  const key=e=>String(e.date).slice(0,10)+"|"+String(e.title).toLowerCase().replace(/[^a-z0-9]/g,"");
+  const seen=new Set(live.map(key));
+  const extra=CAL_NEXT_SNAPSHOT.filter(e=>!seen.has(key(e))&&new Date(e.date).getTime()>Date.now()-864e5);
+  return live.concat(extra).sort((a,b)=>new Date(a.date)-new Date(b.date));
+}
+async function fetchCalWeek(file){
+  const txt=await fetchTextFallback("https://nfs.faireconomy.media/"+file);
+  const j=JSON.parse(txt);if(!Array.isArray(j))throw 0;
+  return j.filter(e=>String(e.impact).toLowerCase()==="high");
+}
 async function loadCalendar(manual){
   if(manual){calFailed=false;$("calUpcoming").innerHTML=`<div class="empty">${t("loadingCal")}</div>`;}
-  try{const txt=await fetchTextFallback("https://nfs.faireconomy.media/ff_calendar_thisweek.json");
-    const j=JSON.parse(txt);
-    if(!Array.isArray(j))throw 0;
-    calEvents=j.filter(e=>String(e.impact).toLowerCase()==="high");
-    calFailed=false;
+  let live=null;
+  try{live=await fetchCalWeek("ff_calendar_thisweek.json");}catch(e){}
+  try{const nx=await fetchCalWeek("ff_calendar_nextweek.json");
+    if(nx.length){calNextLive=true;live=(live||[]).concat(nx);}}catch(e){calNextLive=false;}
+  if(live&&live.length){
+    calEvents=mergeCal(live);calFailed=false;
     try{localStorage.setItem("cgl_calendar",JSON.stringify(calEvents));}catch(e){}
     const cs=$("calStatus");if(cs)cs.textContent="";
-  }catch(e){
-    /* Live na mile to aakhri saved calendar dikhao, wajah saaf likho */
+  }else{
     try{const cached=JSON.parse(localStorage.getItem("cgl_calendar")||"null");
-      if(Array.isArray(cached)&&cached.length){calEvents=cached;calFailed=false;
-        const cs=$("calStatus");if(cs)cs.textContent=t("calCached");}
-      else{calEvents=CAL_SNAPSHOT;calFailed=false;
-        const cs=$("calStatus");if(cs)cs.textContent=t("calCached");}
-    }catch(e2){calEvents=CAL_SNAPSHOT;calFailed=false;
-      const cs=$("calStatus");if(cs)cs.textContent=t("calCached");}
-  }renderCalendar();}
+      calEvents=mergeCal(Array.isArray(cached)&&cached.length?cached:CAL_SNAPSHOT);
+    }catch(e2){calEvents=mergeCal(CAL_SNAPSHOT);}
+    calFailed=false;
+    const cs=$("calStatus");if(cs)cs.textContent=t("calCached");
+  }
+  renderCalendar();}
 function evCard(e){const d=new Date(e.date);const sc=eventScore(e.title+" "+(e.country||""));
-  const when=d.toLocaleString("en-GB",{timeZone:"Asia/Karachi",weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false})+" PKT";
-  return `<div class="ev"><div class="when">${when}<br><span class="tag">${esc(e.country||"")}</span></div>
+  const s10=(sc/10).toFixed(1);
+  const time=d.toLocaleString("en-GB",{timeZone:"Asia/Karachi",hour:"2-digit",minute:"2-digit",hour12:false});
+  const day=d.toLocaleString("en-GB",{timeZone:"Asia/Karachi",weekday:"short",day:"numeric",month:"short"});
+  return `<div class="ev"><div class="when"><span class="timebadge">${time} PKT</span><br>${day}<br><span class="tag">${esc(e.country||"")}</span></div>
    <div><h3>${esc(e.title)}</h3>
    <div class="vals"><span>${t("actual")}: <b>${esc(e.actual||"—")}</b></span>
    <span>${t("forecast")}: <b>${esc(e.forecast||"—")}</b></span>
    <span>${t("previousV")}: <b>${esc(e.previous||"—")}</b></span></div>
-   <div class="score" style="max-width:420px"><span>${t("impact")} ${sc}</span><span class="bar"><i style="width:${sc}%"></i></span><span>${sc}</span></div>
+   <div class="score10"><span>${t("impact")} Score</span><span class="bar"><i style="width:${sc}%"></i></span><span class="num">${s10}/10</span></div>
    </div></div>`;}
-function renderCalendar(){if(calFailed){$("calUpcoming").innerHTML=`<div class="empty">${t("calFail")}<br><br><button class="chip on" onclick="loadCalendar(true)">${t("retry")}</button></div>`;$("calPrevious").innerHTML="";return;}
+let calTab="thisweek";
+function setCalTab(tab){calTab=tab;renderCalendar();}
+function pktParts(ms){
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Karachi",year:"numeric",month:"2-digit",day:"2-digit",weekday:"short"}).formatToParts(new Date(ms));
+  const o={};parts.forEach(x=>o[x.type]=x.value);return o;
+}
+function pktDayStart(offsetDays){
+  const o=pktParts(Date.now());
+  /* PKT midnight ka asal UTC instant = Date.UTC(y,m,d) - 5 ghante */
+  return Date.UTC(+o.year,+o.month-1,+o.day)-5*3600*1000+(offsetDays||0)*864e5;
+}
+function calRange(tab){
+  const today=pktDayStart(0),day=864e5;
+  const dow=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(pktParts(Date.now()).weekday);
+  const monday=today-((dow+6)%7)*day;
+  if(tab==="today")return[today,today+day];
+  if(tab==="tomorrow")return[today+day,today+2*day];
+  if(tab==="nextweek")return[monday+7*day,monday+14*day];
+  return[monday,monday+7*day];
+}
+function renderCalendar(){
+  document.querySelectorAll("#calTabs [data-cal]").forEach(b=>b.classList.toggle("on",b.dataset.cal===calTab));
+  if(calFailed){$("calUpcoming").innerHTML=`<div class="empty">${t("calFail")}<br><br><button class="chip on" onclick="loadCalendar(true)">${t("retry")}</button></div>`;$("calPrevious").innerHTML="";return;}
   if(!calEvents)return;
+  const [from,to]=calRange(calTab);
+  const list=calEvents.filter(e=>{const ms=new Date(e.date).getTime();return ms>=from&&ms<to;})
+    .sort((a,b)=>new Date(a.date)-new Date(b.date));
+  if(!list.length){
+    $("calUpcoming").innerHTML=`<div class="empty">${calTab==="nextweek"&&!calNextLive?t("nextNotPublished"):t("noEventsTab")}</div>`;
+  }else{
+    let html="",lastDay="";
+    for(const e of list){
+      const day=new Date(e.date).toLocaleDateString("en-GB",{timeZone:"Asia/Karachi",weekday:"long",day:"numeric",month:"long",year:"numeric"});
+      if(day!==lastDay){html+=`<div class="calday">${day}</div>`;lastDay=day;}
+      html+=evCard(e);
+    }
+    $("calUpcoming").innerHTML=html;
+  }
   const now=Date.now();
-  const up=calEvents.filter(e=>new Date(e.date).getTime()>=now).sort((a,b)=>new Date(a.date)-new Date(b.date));
   const prev=calEvents.filter(e=>new Date(e.date).getTime()<now).sort((a,b)=>new Date(b.date)-new Date(a.date));
-  $("calUpcoming").innerHTML=up.length?up.map(evCard).join(""):`<div class="empty">${t("noUpcoming")}</div>`;
   $("calPrevious").innerHTML=prev.length?prev.map(evCard).join(""):`<div class="empty">${t("noPrevious")}</div>`;}
 
 /* ---------- Prices page ---------- */
