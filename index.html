@@ -54,6 +54,12 @@ p.note{color:var(--muted);font-size:13px;margin-bottom:14px}
 .tag{background:#1d2a44;color:#9fc6ff;padding:3px 9px;border-radius:999px}
 .tag.top{background:linear-gradient(90deg,#b97d12,var(--gold));color:#231600}
 .tag.break{background:#3a0d14;color:#ff8290}
+.timebadge{background:#ffd400;color:#1a1400;padding:3px 9px;border-radius:999px;font-weight:900}
+.dirrow{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.dir{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:900;letter-spacing:.3px}
+.dir.bull{background:#06351f;color:#2ee59d;border:1px solid #0f7a4a}
+.dir.bear{background:#3a0d14;color:#ff6b7a;border:1px solid #8f1d2c}
+.dir.neu{background:#222b3d;color:#aab6cc;border:1px solid #3a4763}
 .story h3{font-size:16px;line-height:1.4}
 .story p{color:var(--muted);font-size:13px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .scores{margin-top:auto;display:grid;gap:7px}
@@ -175,7 +181,7 @@ footer{max-width:1180px;margin:auto;padding:0 16px 20px;color:var(--muted);font-
     <h2 class="sec" data-i18n="savedNews">Saved News</h2>
     <div class="news" id="savedList"></div>
     <h2 class="sec" data-i18n="sources">Sources</h2>
-    <p class="note">CoinDesk · CoinTelegraph · Decrypt · Federal Reserve · BBC Business · Google News (BOJ / ECB / Fed / Gold) · Forex Factory Calendar · Kraken · CoinGecko · gold-api.com · alternative.me</p>
+    <p class="note">CoinDesk · CoinTelegraph · Decrypt · Federal Reserve · BBC Business · MarketWatch · The Block · Bitcoin Magazine · FXStreet · Investing.com · Reuters · Bloomberg · World wires (BOJ / ECB / Fed / Gold) · Forex Factory Calendar · Kraken · CoinGecko · gold-api.com · alternative.me</p>
   </section>
 </main>
 
@@ -224,14 +230,14 @@ const I18N={
  loadingCal:"Loading calendar…",loadingPrices:"Loading prices…",
  profileNote:"High-impact gold and crypto news, first.",savedNews:"Saved News",sources:"Sources",
  disclaimer:"This site is for news and information only, not trading signals. Markets carry risk — make your own decisions.",
- all:"All",world:"World",read:"Read full news",back:"← Back",sourceLink:"Source",detailNote:"Full detail from the news feed is shown here. For the complete original article, use the Source link below.",save:"Save",saved:"Saved ✓",noNews:"No high-impact news loaded yet. Check your connection and tap Refresh.",
+ all:"All",world:"World",read:"Read full news",back:"← Back",sourceLink:"Source",detailNote:"Full detail from the news feed is shown here, inside this website.",save:"Save",saved:"Saved ✓",noNews:"No high-impact news loaded yet. Check your connection and tap Refresh.",
  noSaved:"No saved news yet. Tap Save on any story.",loadFail:"Could not load — try Refresh.",
  retry:"Retry",newsAllFail:"News could not load — all news sources failed to respond. Check your internet and tap Retry.",
  newsPartial:"sources loaded",calFail:"Calendar could not load — the calendar source did not respond through any route. Tap Retry.",
  calCached:"Showing last saved calendar (live source not responding right now).",
  noUpcoming:"No upcoming high-impact events in this week's calendar.",noPrevious:"No previous high-impact events this week.",
  forecast:"Forecast",previousV:"Previous",actual:"Actual",impact:"Impact",goldScore:"Gold Score",cryptoScore:"Crypto Score",
- searchPh:"Search news…",minsAgo:"min ago",hrsAgo:"h ago",daysAgo:"d ago",justNow:"just now"},
+ searchPh:"Search news…",dirNote:"Expected direction from keywords — not a guarantee.",srcName:"Source",minsAgo:"min ago",hrsAgo:"h ago",daysAgo:"d ago",justNow:"just now"},
  ur:{home:"Home",news:"Khabrein",calendar:"Calendar",prices:"Prices",profile:"Profile",
  goldSub:"Live gold price, har 5 second update",topImpact:"Sab Se Zyada Asar Wali Khabrein",
  topImpactNote:"Sirf high-impact news — halki khabrein filter ho jati hain. Har khabar par Gold aur Crypto score hai.",
@@ -244,14 +250,14 @@ const I18N={
  loadingCal:"Calendar load ho raha hai…",loadingPrices:"Prices load ho rahi hain…",
  profileNote:"High-impact gold aur crypto news, sab se pehle.",savedNews:"Saved Khabrein",sources:"Sources",
  disclaimer:"Ye website sirf news aur information ke liye hai, trading signal nahi. Market mein risk hota hai — apna faisla khud karein.",
- all:"Sab",world:"Duniya",read:"Poori khabar parhein",back:"← Wapis",sourceLink:"Source",detailNote:"Feed se mili poori detail yahin dikhai ja rahi hai. Asal mukammal article ke liye neeche Source link hai.",save:"Save",saved:"Saved ✓",noNews:"Abhi high-impact khabrein load nahi huin. Connection check karke Refresh dabayein.",
+ all:"Sab",world:"Duniya",read:"Poori khabar parhein",back:"← Wapis",sourceLink:"Source",detailNote:"Feed se mili poori detail yahin, isi website ke andar dikhai ja rahi hai.",save:"Save",saved:"Saved ✓",noNews:"Abhi high-impact khabrein load nahi huin. Connection check karke Refresh dabayein.",
  noSaved:"Abhi koi saved khabar nahi. Kisi khabar par Save dabayein.",loadFail:"Load nahi hua — Refresh try karein.",
  retry:"Dobara try karein",newsAllFail:"Khabrein load nahi huin — saare news sources jawab nahi de rahe. Internet check karke Dobara try karein.",
  newsPartial:"sources load ho gaye",calFail:"Calendar load nahi hua — calendar source kisi raste se jawab nahi de raha. Dobara try karein.",
  calCached:"Aakhri saved calendar dikha rahe hain (live source abhi jawab nahi de raha).",
  noUpcoming:"Is haftay ke calendar mein aane wala high-impact event nahi hai.",noPrevious:"Is haftay guzra hua high-impact event nahi hai.",
  forecast:"Forecast",previousV:"Previous",actual:"Actual",impact:"Impact",goldScore:"Gold Score",cryptoScore:"Crypto Score",
- searchPh:"Khabar search karein…",minsAgo:"min pehle",hrsAgo:"ghante pehle",daysAgo:"din pehle",justNow:"abhi"}
+ searchPh:"Khabar search karein…",dirNote:"Keyword se expected direction hai — guarantee nahi.",srcName:"Source",minsAgo:"min pehle",hrsAgo:"ghante pehle",daysAgo:"din pehle",justNow:"abhi"}
 };
 let lang=localStorage.getItem("cgl_lang")||"ur";
 const t=k=>(I18N[lang]&&I18N[lang][k])||I18N.en[k]||k;
@@ -330,10 +336,17 @@ const FEEDS=[
  ["Decrypt","https://decrypt.co/feed"],
  ["Federal Reserve","https://www.federalreserve.gov/feeds/press_all.xml"],
  ["BBC Business","https://feeds.bbci.co.uk/news/business/rss.xml"],
- ["Google News",GN("BOJ OR \"Bank of Japan\" OR yen rate decision")],
- ["Google News",GN("ECB OR \"Bank of England\" OR PBOC rate decision")],
- ["Google News",GN("Federal Reserve FOMC CPI inflation gold price")],
- ["Google News",GN("Bitcoin ETF SEC crypto regulation liquidation")]
+ ["MarketWatch","https://feeds.content.dowjones.io/public/rss/mw_topstories"],
+ ["The Block","https://www.theblock.co/rss.xml"],
+ ["Bitcoin Magazine","https://bitcoinmagazine.com/.rss/full/"],
+ ["FXStreet","https://www.fxstreet.com/rss/news"],
+ ["Investing.com","https://www.investing.com/rss/news_25.rss"],
+ ["Reuters",GN("site:reuters.com gold OR bitcoin OR Federal Reserve")],
+ ["Bloomberg",GN("site:bloomberg.com gold OR bitcoin OR Fed")],
+ ["World Wires",GN("BOJ OR \"Bank of Japan\" OR yen rate decision")],
+ ["World Wires",GN("ECB OR \"Bank of England\" OR PBOC rate decision")],
+ ["World Wires",GN("Federal Reserve FOMC CPI inflation gold price")],
+ ["World Wires",GN("Bitcoin ETF SEC crypto regulation liquidation")]
 ];
 let stories=[],cat="Sab",sortImpact=false,savedOnly=false;
 let newsLoading=false,newsFailed=false,newsOkCount=0,newsTotalCount=0;
@@ -346,6 +359,25 @@ function toggleSaved(){savedOnly=!savedOnly;$("savedBtn").classList.toggle("on",
 function ago(ts){const m=Math.max(0,Math.round((Date.now()-ts)/60000));
   if(m<1)return t("justNow");if(m<60)return m+" "+t("minsAgo");
   const h=Math.round(m/60);if(h<24)return h+" "+t("hrsAgo");return Math.round(h/24)+" "+t("daysAgo");}
+const GOLD_BULL=["rate cut","dovish","safe haven","dollar falls","dollar weak","dollar drops","yields fall","yields drop","war","recession","shutdown","tariff","uncertainty","gold rises","gold surges","gold jumps","gold record","record high","central bank buying","easing","stimulus","crisis","attack","missile","inflation hedge"];
+const GOLD_BEAR=["rate hike","hawkish","dollar rises","dollar strong","dollar surges","yields rise","yields jump","peace deal","ceasefire","gold falls","gold drops","gold slides","risk-on","strong jobs","hot inflation","higher for longer","tightening"];
+const CRY_BULL=["etf inflow","inflows","approval","approved","adoption","rate cut","dovish","bitcoin rises","bitcoin surges","bitcoin jumps","record high","institutional buying","buys bitcoin","bought bitcoin","clarity","halving","bullish","rally","all-time high","reserve"];
+const CRY_BEAR=["hack","hacked","ban","crackdown","liquidation","liquidated","selloff","sell-off","etf outflow","outflows","rate hike","hawkish","bitcoin falls","bitcoin drops","crash","collapse","lawsuit","fraud","bearish","plunge","dump"];
+function direction(text,bull,bear){const low=text.toLowerCase();let b=0,r=0;
+  bull.forEach(k=>{if(low.includes(k))b++});bear.forEach(k=>{if(low.includes(k))r++});
+  if(b>r)return"BULLISH";if(r>b)return"BEARISH";return"NEUTRAL";}
+function dirBadge(label,d){const cls=d==="BULLISH"?"bull":d==="BEARISH"?"bear":"neu";
+  const arrow=d==="BULLISH"?"▲":d==="BEARISH"?"▼":"●";
+  return `<span class="dir ${cls}">${label}: ${arrow} ${d}</span>`;}
+function dirRow(s){const text=s.title+" "+(s.desc||"");
+  return `<div class="dirrow">${dirBadge("Gold",direction(text,GOLD_BULL,GOLD_BEAR))}${dirBadge("Crypto",direction(text,CRY_BULL,CRY_BEAR))}</div>`;}
+function realSource(title,source){const m=title.match(/\s[-–—]\s([^-–—]{2,40})$/);
+  if(m&&(source==="World Wires"||source==="Reuters"||source==="Bloomberg"))return m[1].trim();
+  return source;}
+function cleanTitle(title,source){if(source==="World Wires"||source==="Reuters"||source==="Bloomberg")
+  return title.replace(/\s[-–—]\s[^-–—]{2,40}$/,"").trim();return title;}
+function timeBadge(ts){const when=new Date(ts).toLocaleString("en-GB",{timeZone:"Asia/Karachi",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false})+" PKT";
+  return `<span class="timebadge">🕐 ${ago(ts)} · ${when}</span>`;}
 function parseFeed(xml,source){const doc=new DOMParser().parseFromString(xml,"text/xml");const out=[];
   doc.querySelectorAll("item").forEach(it=>{const g=s=>{const e=it.querySelector(s);return e?e.textContent.trim():"";};
     const title=g("title"),link=g("link");if(!title||!link)return;
@@ -361,7 +393,7 @@ function parseFeed(xml,source){const doc=new DOMParser().parseFromString(xml,"te
     const ts=Date.parse(g("pubDate"))||Date.now();
     const text=title+" "+desc;
     const gold=score(text,GOLD_KW,4),crypto=score(text,CRYPTO_KW,4);
-    out.push({id:link,title,link,desc:desc.slice(0,240),full:full.slice(0,6000),img,source,ts,gold,crypto,cat:categorize(text)});
+    out.push({id:link,title:cleanTitle(title,source),link,desc:desc.slice(0,240),full:full.slice(0,6000),img,source:realSource(title,source),ts,gold,crypto,cat:categorize(text)});
   });return out;}
 function stripHtml(html,keepBreaks){let s=String(html||"");
   if(keepBreaks)s=s.replace(/<\/(p|div|li|h[1-6])>/gi,"\n\n").replace(/<br\s*\/?>/gi,"\n");
@@ -378,7 +410,7 @@ function parseRss2Json(j,source){if(!j||j.status!=="ok"||!Array.isArray(j.items)
     let ts=Date.parse(String(it.pubDate||"").replace(" ","T")+"Z");
     if(isNaN(ts))ts=Date.parse(it.pubDate)||Date.now();
     const text=title+" "+desc;
-    return {id:link,title,link,desc:desc.slice(0,240),full:full.slice(0,6000),img,source,ts,
+    return {id:link,title:cleanTitle(title,source),link,desc:desc.slice(0,240),full:full.slice(0,6000),img,source:realSource(title,source),ts,
       gold:score(text,GOLD_KW,4),crypto:score(text,CRYPTO_KW,4),cat:categorize(text)};
   }).filter(Boolean);}
 async function fetchFeed(src,url){
@@ -424,8 +456,8 @@ function storyCard(s){const saved=bookmarks.some(b=>b.id===s.id);
    <div class="body">
     <div class="meta"><span class="tag">${esc(s.cat==="Duniya"?t("world"):s.cat)}</span>
     ${top?`<span class="tag top">★ TOP IMPACT</span>`:""}${fresh?`<span class="tag break">BREAKING</span>`:""}
-    <span>${esc(s.source)} · ${ago(s.ts)}</span></div>
-    <h3>${esc(s.title)}</h3>${s.desc?`<p>${esc(s.desc)}</p>`:""}
+    <span>${esc(s.source)}</span>${timeBadge(s.ts)}</div>
+    <h3>${esc(s.title)}</h3>${dirRow(s)}${s.desc?`<p>${esc(s.desc)}</p>`:""}
     <div class="scores">
       <div class="score"><span>${t("goldScore")}</span><span class="bar"><i style="width:${s.gold}%"></i></span><span>${s.gold}</span></div>
       <div class="score"><span>${t("cryptoScore")}</span><span class="bar crypto"><i style="width:${s.crypto}%"></i></span><span>${s.crypto}</span></div>
@@ -459,8 +491,8 @@ function openArticle(encId){const id=decodeURIComponent(encId);
    <div class="mbody">
     <div class="meta"><span class="tag">${esc(s.cat==="Duniya"?t("world"):s.cat)}</span>
     ${top?`<span class="tag top">★ TOP IMPACT</span>`:""}
-    <span>${esc(s.source)} · ${ago(s.ts)} · ${when}</span></div>
-    <h2>${esc(s.title)}</h2>
+    <span>${esc(s.source)}</span>${timeBadge(s.ts)}</div>
+    <h2>${esc(s.title)}</h2>${dirRow(s)}<p class="note">${t("dirNote")}</p>
     <div class="scores">
       <div class="score"><span>${t("goldScore")}</span><span class="bar"><i style="width:${s.gold}%"></i></span><span>${s.gold}</span></div>
       <div class="score"><span>${t("cryptoScore")}</span><span class="bar crypto"><i style="width:${s.crypto}%"></i></span><span>${s.crypto}</span></div>
@@ -468,7 +500,7 @@ function openArticle(encId){const id=decodeURIComponent(encId);
     <div class="fulltext">${esc(s.full||s.desc||"")}</div>
     <p class="note">${t("detailNote")}</p>
     <div class="actions"><button class="${saved?"saved":""}" onclick="toggleBookmark('${encodeURIComponent(s.id)}');openArticle('${encodeURIComponent(s.id)}')">${saved?t("saved"):t("save")}</button></div>
-    <a class="srclink" href="${esc(s.link)}" target="_blank" rel="noopener">${t("sourceLink")}: ${esc(s.source)} ↗</a>
+    <p class="note">${t("srcName")}: ${esc(s.source)}</p>
    </div>`;
   $("articleModal").classList.add("on");$("articleModal").scrollTop=0;document.body.style.overflow="hidden";}
 function closeArticle(){$("articleModal").classList.remove("on");document.body.style.overflow="";}
