@@ -139,7 +139,7 @@ function storyCard(s){const saved=bookmarks.some(b=>b.id===s.id);
     <div class="meta"><span class="tag">${esc(s.cat==="Duniya"?t("world"):s.cat)}</span>
     ${top?`<span class="tag top">★ TOP IMPACT</span>`:""}${fresh?`<span class="tag break">BREAKING</span>`:""}
     <span>${esc(s.source)}</span>${timeBadge(s.ts)}</div>
-    <h3>${esc(s.title)}</h3>${dirRow(s)}${s.desc?`<p>${esc(s.desc)}</p>`:""}
+    <h3 data-tr="${esc(s.title)}">${esc(s.title)}</h3>${dirRow(s)}${s.desc?`<p data-tr="${esc(s.desc)}">${esc(s.desc)}</p>`:""}
     <div class="scores">
       <div class="score"><span>${t("goldScore")}</span><span class="bar"><i style="width:${s.gold}%"></i></span><span>${s.gold}</span></div>
       <div class="score"><span>${t("cryptoScore")}</span><span class="bar crypto"><i style="width:${s.crypto}%"></i></span><span>${s.crypto}</span></div>
@@ -158,7 +158,8 @@ function renderNews(){const q=($("search").value||"").toLowerCase();
     :`<div class="empty">${t("noNews")}</div>`;
   $("newsList").innerHTML=list.length?list.map(storyCard).join(""):emptyHtml;
   const top=[...stories].sort((a,b)=>Math.max(b.gold,b.crypto)-Math.max(a.gold,a.crypto)).slice(0,6);
-  $("homeNews").innerHTML=top.length?top.map(storyCard).join(""):emptyHtml;}
+  $("homeNews").innerHTML=top.length?top.map(storyCard).join(""):emptyHtml;
+  translateVisible();}
 function toggleBookmark(encId){const id=decodeURIComponent(encId);
   if(bookmarks.some(b=>b.id===id))bookmarks=bookmarks.filter(b=>b.id!==id);
   else{const s=stories.find(x=>x.id===id);if(s)bookmarks.unshift(s);}
@@ -174,18 +175,89 @@ function openArticle(encId){const id=decodeURIComponent(encId);
     <div class="meta"><span class="tag">${esc(s.cat==="Duniya"?t("world"):s.cat)}</span>
     ${top?`<span class="tag top">★ TOP IMPACT</span>`:""}
     <span>${esc(s.source)}</span>${timeBadge(s.ts)}</div>
-    <h2>${esc(s.title)}</h2>${dirRow(s)}<p class="note">${t("dirNote")}</p>
+    <h2 data-tr="${esc(s.title)}">${esc(s.title)}</h2>${dirRow(s)}<p class="note">${t("dirNote")}</p>
     <div class="scores">
       <div class="score"><span>${t("goldScore")}</span><span class="bar"><i style="width:${s.gold}%"></i></span><span>${s.gold}</span></div>
       <div class="score"><span>${t("cryptoScore")}</span><span class="bar crypto"><i style="width:${s.crypto}%"></i></span><span>${s.crypto}</span></div>
     </div>
-    <div class="fulltext">${esc(s.full||s.desc||"")}</div>
+    <div class="fulltext" data-tr="${esc((s.full||s.desc||"").slice(0,1800))}">${esc(s.full||s.desc||"")}</div>
     <p class="note">${t("detailNote")}</p>
     <div class="actions"><button class="${saved?"saved":""}" onclick="toggleBookmark('${encodeURIComponent(s.id)}');openArticle('${encodeURIComponent(s.id)}')">${saved?t("saved"):t("save")}</button></div>
     <p class="note">${t("srcName")}: ${esc(s.source)}</p>
    </div>`;
-  $("articleModal").classList.add("on");$("articleModal").scrollTop=0;document.body.style.overflow="hidden";}
+  $("articleModal").classList.add("on");translateVisible();$("articleModal").scrollTop=0;document.body.style.overflow="hidden";}
 function closeArticle(){$("articleModal").classList.remove("on");document.body.style.overflow="";}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeArticle();});
-function renderSaved(){$("savedList").innerHTML=bookmarks.length?bookmarks.map(storyCard).join(""):`<div class="empty">${t("noSaved")}</div>`;}
+function renderSaved(){$("savedList").innerHTML=bookmarks.length?bookmarks.map(storyCard).join(""):`<div class="empty">${t("noSaved")}</div>`;translateVisible();}
 
+
+/* ---------- Roman Urdu translation ----------
+   Toggle Urdu par ho to headline + summary + reader text Roman Urdu mein.
+   Rasta: MyMemory (en->ur) ya Google gtx (en->ur), phir Urdu script ko
+   Roman Urdu mein transliterate. Cache localStorage mein, taake bar bar
+   API na lage. Dono API fail hon to asal English hi rehta hai (jhoot nahi). */
+const UR_ROMAN={"ا":"a","آ":"aa","ب":"b","پ":"p","ت":"t","ٹ":"t","ث":"s","ج":"j","چ":"ch","ح":"h","خ":"kh","د":"d","ڈ":"d","ذ":"z","ر":"r","ڑ":"r","ز":"z","ژ":"zh","س":"s","ش":"sh","ص":"s","ض":"z","ط":"t","ظ":"z","ع":"a","غ":"gh","ف":"f","ق":"q","ک":"k","گ":"g","ل":"l","م":"m","ن":"n","ں":"n","و":"o","ہ":"h","ھ":"h","ء":"","ی":"i","ے":"e","ؤ":"o","ئ":"i","ٰ":"a","ّ":"","َ":"a","ِ":"i","ُ":"u","ْ":"","ً":"an","ٍ":"in","ٌ":"un","۔":".","،":",","؟":"?","؛":";"};
+const UR_WORDS={"ہے":"hai","ہیں":"hain","کا":"ka","کی":"ki","کے":"ke","میں":"mein","سے":"se","پر":"par","اور":"aur","نے":"ne","کو":"ko","بھی":"bhi","یہ":"yeh","وہ":"woh","اس":"is","ایک":"ek","نہیں":"nahi","ہو":"ho","گیا":"gaya","گئی":"gayi","گئے":"gaye","ہوگا":"hoga","ہوگی":"hogi","کر":"kar","رہا":"raha","رہی":"rahi","رہے":"rahe","بعد":"baad","پہلے":"pehle","ساتھ":"saath","لیے":"liye","والا":"wala","والی":"wali","والے":"wale","سونے":"sonay","سونا":"sona","قیمت":"qeemat","قیمتیں":"qeematein","ڈالر":"dollar","بٹ":"bit","کوائن":"coin","مارکیٹ":"market","بینک":"bank","شرح":"sharah","سود":"sood","مہنگائی":"mehngai","فیڈرل":"federal","ریزرو":"reserve","اضافہ":"izafa","کمی":"kami","گر":"gir","بڑھ":"barh","ریکارڈ":"record","بلند":"buland","سطح":"satah","امریکا":"America","امریکی":"Amreeki","چین":"China","جاپان":"Japan","جنگ":"jang","تیل":"tail","سرمایہ":"sarmaya","کاروں":"karon","خرید":"khareed","فروخت":"farokht","فیصد":"feesad","ارب":"arab","کھرب":"kharab","ملین":"million","ٹریلین":"trillion","آج":"aaj","کل":"kal","ہفتے":"haftay","سال":"saal","مہینے":"maheenay","دن":"din","خدشہ":"khadsha","خطرہ":"khatra","حکومت":"hukoomat","صدر":"sadar","وزیر":"wazir","اعلان":"elaan","فیصلہ":"faisla","معاہدہ":"muahida","ٹیرف":"tariff","پابندی":"pabandi","منظوری":"manzoori","درخواست":"darkhwast","رپورٹ":"report","ڈیٹا":"data","اعداد":"adaad","روزگار":"rozgar","بے":"be","ملازمت":"mulazmat","معیشت":"maeeshat","معاشی":"maashi","ترقی":"taraqqi","مندی":"mandi","تیزی":"tezi","کمزور":"kamzor","مضبوط":"mazboot","گراوٹ":"girawat","چھلانگ":"chhalang","اوپر":"oopar","نیچے":"neechay","قریب":"qareeb","دور":"door","زیادہ":"zyada","کم":"kam","سب":"sab","تمام":"tamam","نئی":"nayi","نیا":"naya","پہلی":"pehli","دوسری":"doosri","بڑی":"bari","بڑا":"bara","چھوٹی":"chhoti","اہم":"aham","خاص":"khas","عام":"aam","ممکن":"mumkin","امکان":"imkan","توقع":"tawaqqu","اندازہ":"andaza","ماہرین":"mahireen","تجزیہ":"tajziya","کار":"kar","کہا":"kaha","کہتے":"kehte","ہیں۔":"hain.","ہے۔":"hai."};
+function urToRoman(text){
+  return String(text||"").split(/(\s+)/).map(tok=>{
+    if(!tok.trim())return tok;
+    const clean=tok.replace(/[۔،؟؛]$/,"");
+    const punct=tok.slice(clean.length);
+    if(UR_WORDS[clean])return UR_WORDS[clean]+(UR_ROMAN[punct]||punct);
+    let out="";for(const ch of clean){out+=UR_ROMAN[ch]!==undefined?UR_ROMAN[ch]:ch;}
+    return out+(UR_ROMAN[punct]!==undefined?UR_ROMAN[punct]:punct);
+  }).join("");
+}
+let trCache={};
+try{trCache=JSON.parse(localStorage.getItem("cgl_tr_cache")||"{}");}catch(e){}
+function saveTrCache(){try{const keys=Object.keys(trCache);
+  if(keys.length>400)keys.slice(0,keys.length-400).forEach(k=>delete trCache[k]);
+  localStorage.setItem("cgl_tr_cache",JSON.stringify(trCache));}catch(e){}}
+const trQueue=[];let trActive=0;
+function trKey(text){let h=0;for(let i=0;i<text.length;i++)h=(h*31+text.charCodeAt(i))|0;return "t"+h+"_"+text.length;}
+async function translateChunk(text){
+  /* Pehle MyMemory, phir Google gtx — dono en->ur, phir Roman */
+  try{const r=await fetchT("https://api.mymemory.translated.net/get?q="+encodeURIComponent(text)+"&langpair=en|ur",9000);
+    const j=await r.json();
+    const tr=j&&j.responseData&&j.responseData.translatedText;
+    if(tr&&!/MYMEMORY WARNING|QUERY LENGTH|INVALID/i.test(tr))return urToRoman(tr);
+  }catch(e){}
+  const r2=await fetchT("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ur&dt=t&q="+encodeURIComponent(text),9000);
+  const j2=await r2.json();
+  const tr2=(j2[0]||[]).map(x=>x[0]).join("");
+  if(!tr2)throw 0;
+  return urToRoman(tr2);
+}
+function translateText(text){
+  if(!text||!text.trim())return Promise.resolve(text);
+  const key=trKey(text);
+  if(trCache[key])return Promise.resolve(trCache[key]);
+  return new Promise(resolve=>{
+    trQueue.push({text,key,resolve});pumpTrQueue();
+  });
+}
+async function pumpTrQueue(){
+  if(trActive>=3||!trQueue.length)return;
+  const job=trQueue.shift();trActive++;
+  try{
+    const chunks=[];let rest=job.text;
+    while(rest.length>450){let cut=rest.lastIndexOf(". ",450);if(cut<200)cut=450;
+      chunks.push(rest.slice(0,cut+1));rest=rest.slice(cut+1);}
+    if(rest)chunks.push(rest);
+    const parts=[];
+    for(const c of chunks)parts.push(await translateChunk(c));
+    const out=parts.join(" ");
+    trCache[job.key]=out;saveTrCache();job.resolve(out);
+  }catch(e){job.resolve(job.text);}
+  trActive--;pumpTrQueue();
+}
+/* Card/reader render ke baad: Urdu mode mein headline+desc translate karke badlo */
+function translateVisible(){
+  if(lang!=="ur")return;
+  document.querySelectorAll("[data-tr]").forEach(el=>{
+    const orig=el.getAttribute("data-tr");
+    if(!orig||el.dataset.trDone)return;
+    el.dataset.trDone="1";
+    translateText(orig).then(tr=>{if(lang==="ur"&&tr&&tr!==orig)el.textContent=tr;});
+  });
+}

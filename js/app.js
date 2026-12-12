@@ -64,7 +64,7 @@ const I18N={
  calCached:"Aakhri saved calendar dikha rahe hain (live source abhi jawab nahi de raha).",
  noUpcoming:"Is haftay ke calendar mein aane wala high-impact event nahi hai.",noPrevious:"Is haftay guzra hua high-impact event nahi hai.",
  forecast:"Forecast",previousV:"Previous",actual:"Actual",impact:"Impact",goldScore:"Gold Score",cryptoScore:"Crypto Score",
- today:"Aaj (Today)",tomorrow:"Kal (Tomorrow)",thisWeek:"Is Hafta (This Week)",nextWeek:"Agla Hafta (Next Week)",noEventsTab:"Is period mein high-impact event nahi hai.",nextNotPublished:"Agla hafta calendar source ne abhi publish nahi kiya — jaise hi publish hoga, yahan aa jayega.",searchPh:"Khabar search karein…",dirNote:"Keyword se expected direction hai — guarantee nahi.",srcName:"Source",minsAgo:"min pehle",hrsAgo:"ghante pehle",daysAgo:"din pehle",justNow:"abhi"}
+ today:"Today",tomorrow:"Tomorrow",thisWeek:"This Week",nextWeek:"Next Week",noEventsTab:"Is period mein high-impact event nahi hai.",nextNotPublished:"Agla hafta calendar source ne abhi publish nahi kiya — jaise hi publish hoga, yahan aa jayega.",searchPh:"Khabar search karein…",dirNote:"Keyword se expected direction hai — guarantee nahi.",srcName:"Source",minsAgo:"min pehle",hrsAgo:"ghante pehle",daysAgo:"din pehle",justNow:"abhi"}
 };
 let lang=localStorage.getItem("cgl_lang")||"ur";
 const t=k=>(I18N[lang]&&I18N[lang][k])||I18N.en[k]||k;
@@ -136,28 +136,45 @@ function mergeCal(live){
   return live.concat(extra).sort((a,b)=>new Date(a.date)-new Date(b.date));
 }
 async function fetchCalWeek(file){
-  const txt=await fetchTextFallback("https://nfs.faireconomy.media/"+file);
-  const j=JSON.parse(txt);if(!Array.isArray(j))throw 0;
-  return j.filter(e=>String(e.impact).toLowerCase()==="high");
+  /* Short timeout: pehle allorigins/get (8s), phir raw (6s). Loading kabhi atke nahi. */
+  const url="https://nfs.faireconomy.media/"+file;
+  const tries=[
+    async()=>{const r=await fetchT("https://api.allorigins.win/get?url="+encodeURIComponent(url),8000);
+      if(!r.ok)throw 0;const j=await r.json();return j&&j.contents;},
+    async()=>{const r=await fetchT("https://api.allorigins.win/raw?url="+encodeURIComponent(url),6000);
+      if(!r.ok)throw 0;return r.text();}
+  ];
+  for(const fn of tries){try{const txt=await fn();const j=JSON.parse(txt);
+    if(Array.isArray(j))return j.filter(e=>String(e.impact).toLowerCase()==="high");}catch(e){}}
+  throw new Error("calendar fetch failed");
 }
+let calLoading=false;
 async function loadCalendar(manual){
-  if(manual){calFailed=false;$("calUpcoming").innerHTML=`<div class="empty">${t("loadingCal")}</div>`;}
-  let live=null;
-  try{live=await fetchCalWeek("ff_calendar_thisweek.json");}catch(e){}
-  try{const nx=await fetchCalWeek("ff_calendar_nextweek.json");
-    if(nx.length){calNextLive=true;live=(live||[]).concat(nx);}}catch(e){calNextLive=false;}
-  if(live&&live.length){
-    calEvents=mergeCal(live);calFailed=false;
-    try{localStorage.setItem("cgl_calendar",JSON.stringify(calEvents));}catch(e){}
-    const cs=$("calStatus");if(cs)cs.textContent="";
-  }else{
+  /* 1) Foran saved/snapshot data dikhao — loading screen par kabhi mat atko */
+  if(!calEvents||manual){
+    let base=CAL_SNAPSHOT;
     try{const cached=JSON.parse(localStorage.getItem("cgl_calendar")||"null");
-      calEvents=mergeCal(Array.isArray(cached)&&cached.length?cached:CAL_SNAPSHOT);
-    }catch(e2){calEvents=mergeCal(CAL_SNAPSHOT);}
-    calFailed=false;
+      if(Array.isArray(cached)&&cached.length)base=cached;}catch(e){}
+    calEvents=mergeCal(base);calFailed=false;renderCalendar();
     const cs=$("calStatus");if(cs)cs.textContent=t("calCached");
   }
-  renderCalendar();}
+  if(calLoading)return;calLoading=true;
+  /* 2) Live fetch background mein, dono files parallel, kul max ~14 second */
+  try{
+    const [tw,nx]=await Promise.allSettled([fetchCalWeek("ff_calendar_thisweek.json"),fetchCalWeek("ff_calendar_nextweek.json")]);
+    let live=[];
+    if(tw.status==="fulfilled")live=live.concat(tw.value);
+    if(nx.status==="fulfilled"&&nx.value.length){calNextLive=true;live=live.concat(nx.value);}
+    if(live.length){
+      calEvents=mergeCal(live);calFailed=false;
+      try{localStorage.setItem("cgl_calendar",JSON.stringify(calEvents));}catch(e){}
+      const cs=$("calStatus");if(cs)cs.textContent="";
+      renderCalendar();
+    }
+    /* live fail ho to snapshot pehle se dikh raha hai, wajah status mein hai */
+  }catch(e){/* snapshot already shown */}
+  calLoading=false;
+}
 function evCard(e){const d=new Date(e.date);const sc=eventScore(e.title+" "+(e.country||""));
   const s10=(sc/10).toFixed(1);
   const time=d.toLocaleString("en-GB",{timeZone:"Asia/Karachi",hour:"2-digit",minute:"2-digit",hour12:false});
