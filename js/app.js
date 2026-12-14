@@ -31,7 +31,7 @@ const I18N={
  loadingNews:"Loading news…",newsTitle:"High-Impact News",
  newsNote:"World news that can move gold and Bitcoin — Fed, CPI, Japan (BOJ), ECB, China, war, ETF flows.",
  sortImpact:"Highest impact first",savedOnly:"Saved",refresh:"Refresh",
- calTitle:"Economic Calendar — High Impact",
+ calTitle:"US Economic Calendar — High Impact",
  calNote:"CPI, FOMC, jobs and central-bank rate decisions. If the source has no actual value it shows “—”, never a guess.",
  upcoming:"Upcoming Events",previous:"Previous Results",pricesTitle:"Top Crypto Prices",
  loadingCal:"Loading calendar…",loadingPrices:"Loading prices…",
@@ -51,7 +51,7 @@ const I18N={
  loadingNews:"Khabrein load ho rahi hain…",newsTitle:"High-Impact Khabrein",
  newsNote:"Duniya bhar ki woh khabrein jo gold aur Bitcoin ko hila sakti hain — Fed, CPI, Japan (BOJ), ECB, China, war, ETF flows.",
  sortImpact:"Zyada asar pehle",savedOnly:"Saved",refresh:"Refresh",
- calTitle:"Economic Calendar — High Impact",
+ calTitle:"US Economic Calendar — High Impact",
  calNote:"CPI, FOMC, jobs aur central bank rate decisions. Actual value source na de to “—” dikhega, andaza kabhi nahi.",
  upcoming:"Aane Wale Events",previous:"Previous Results",pricesTitle:"Top Crypto Prices",
  loadingCal:"Calendar load ho raha hai…",loadingPrices:"Prices load ho rahi hain…",
@@ -130,9 +130,10 @@ const CAL_NEXT_SNAPSHOT=[
 ];
 let calNextLive=false;
 function mergeCal(live){
+  live=live.filter(e=>String(e.country||"").toUpperCase()==="USD");
   const key=e=>String(e.date).slice(0,10)+"|"+String(e.title).toLowerCase().replace(/[^a-z0-9]/g,"");
   const seen=new Set(live.map(key));
-  const extra=CAL_NEXT_SNAPSHOT.filter(e=>!seen.has(key(e))&&new Date(e.date).getTime()>Date.now()-864e5);
+  const extra=CAL_NEXT_SNAPSHOT.filter(e=>String(e.country||"").toUpperCase()==="USD"&&!seen.has(key(e))&&new Date(e.date).getTime()>Date.now()-864e5);
   return live.concat(extra).sort((a,b)=>new Date(a.date)-new Date(b.date));
 }
 async function fetchCalWeek(file){
