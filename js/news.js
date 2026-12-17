@@ -1,6 +1,6 @@
 /* ---------- Impact scoring ---------- */
 const GOLD_KW=[["fomc",45],["federal reserve",40],["fed rate",42],["rate cut",40],["rate hike",40],["interest rate",32],["cpi",40],["inflation",34],["powell",36],["jobs report",34],["nonfarm",36],["unemployment",28],["gold",30],["xauusd",34],["dollar index",26],["dxy",24],["treasury yield",28],["boj",34],["bank of japan",34],["yen",22],["ecb",30],["bank of england",28],["pboc",28],["central bank",28],["war",30],["missile",28],["tariff",26],["trump",22],["shutdown",26],["recession",26],["gdp",24],["safe haven",28],["bullion",30],["silver",18]];
-const CRYPTO_KW=[["bitcoin",34],["btc",30],["ethereum",30],["eth ",24],["crypto",28],["etf",34],["sec ",26],["regulation",24],["liquidation",32],["hack",30],["exchange",18],["binance",24],["coinbase",22],["stablecoin",24],["halving",26],["whale",20],["fomc",30],["federal reserve",28],["rate cut",28],["cpi",26],["inflation",24],["powell",24],["trump",20],["tariff",20],["war",20],["boj",22],["yen carry",30],["carry trade",28]];
+const CRYPTO_KW=[["bitcoin",34],["btc",30],["ethereum",30],["eth ",24],["crypto",28],["etf",34],["sec ",26],["regulation",24],["liquidation",32],["hack",30],["exchange",18],["binance",24],["coinbase",22],["stablecoin",24],["halving",26],["solana",30],["sol ",22],["xrp",22],["microstrategy",26],["strategy buys",26],["blackrock",26],["spot etf",34],["etf inflow",36],["etf outflow",36],["exploit",30],["stolen",28],["breach",26],["shutdown",24],["clarity act",28],["stablecoin bill",28],["treasury",20],["powell speaks",36],["fomc minutes",38],["core pce",36],["ppi",32],["retail sales",28],["jobless claims",30],["adp",24],["ism",26],["pmi",24],["whale",20],["fomc",30],["federal reserve",28],["rate cut",28],["cpi",26],["inflation",24],["powell",24],["trump",20],["tariff",20],["war",20],["boj",22],["yen carry",30],["carry trade",28]];
 function score(text,kws,base){let s=base;const low=" "+text.toLowerCase()+" ";
   for(const [k,w] of kws)if(low.includes(k))s+=w;return Math.max(0,Math.min(100,Math.round(s)));}
 function categorize(text){const low=text.toLowerCase();
@@ -28,7 +28,14 @@ const FEEDS=[
  ["World Wires",GN("BOJ OR \"Bank of Japan\" OR yen rate decision")],
  ["World Wires",GN("ECB OR \"Bank of England\" OR PBOC rate decision")],
  ["World Wires",GN("Federal Reserve FOMC CPI inflation gold price")],
- ["World Wires",GN("Bitcoin ETF SEC crypto regulation liquidation")]
+ ["World Wires",GN("Bitcoin ETF SEC crypto regulation liquidation")],
+ ["World Wires",GN("Solana SOL price ETF hack exploit")],
+ ["World Wires",GN("crypto hack exploit stolen exchange breach")],
+ ["World Wires",GN("gold price record high central bank buying XAUUSD")],
+ ["World Wires",GN("CPI PPI PCE jobs report Federal Reserve Powell speech")],
+ ["World Wires",GN("Bitcoin Ethereum liquidation whale BlackRock ETF inflow outflow")],
+ ["CoinDesk",GN("site:coindesk.com bitcoin OR ethereum OR solana OR ETF")],
+ ["The Block",GN("site:theblock.co bitcoin ETF OR hack OR regulation")]
 ];
 let stories=[],cat="Sab",sortImpact=false,savedOnly=false;
 let newsLoading=false,newsFailed=false,newsOkCount=0,newsTotalCount=0;
@@ -123,9 +130,9 @@ async function loadNews(manual){
 function mergeStories(fresh){
   const byId=new Map(stories.map(s=>[s.id,s]));
   fresh.forEach(s=>{if(!byId.has(s.id))byId.set(s.id,s);});
-  let all=[...byId.values()].filter(s=>!(s.gold<20&&s.crypto<20));
+  let all=[...byId.values()].filter(s=>!(s.gold<26&&s.crypto<26));
   all.sort((a,b)=>b.ts-a.ts);
-  stories=all.slice(0,120);
+  stories=all.slice(0,150);
   renderNews();}
 function updateNewsStatus(){const el=$("newsStatus");if(!el)return;
   el.textContent=newsLoading?t("loadingNews")+" ("+newsOkCount+"/"+newsTotalCount+" "+t("newsPartial")+")"

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Crypto Gold Live — XAUUSD & Crypto High-Impact News</title>
 <meta name="description" content="Live gold (XAUUSD), Bitcoin, Ethereum prices and high-impact world news with Gold & Crypto impact scores.">
-<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
 <header>
@@ -25,11 +25,12 @@
     <div class="hero">
       <small>XAUUSD · GOLD SPOT</small>
       <div class="price" id="goldPrice">Loading…</div>
-      <div class="sub" id="goldSub" data-i18n="goldSub">Live gold price, har 5 second update</div>
+      <div class="sub" id="goldSub" data-i18n="goldSub">Live gold price, har 2 second update</div>
     </div>
     <div class="grid">
       <div class="card"><small>Bitcoin · BTC/USD</small><div class="v" id="btcPrice">Loading…</div><div class="d" id="btcSub">Kraken live</div></div>
       <div class="card"><small>Ethereum · ETH/USD</small><div class="v" id="ethPrice">Loading…</div><div class="d" id="ethSub">Kraken live</div></div>
+      <div class="card"><small>Solana · SOL/USD</small><div class="v" id="solPrice">Loading…</div><div class="d" id="solSub">Kraken live</div></div>
       <div class="card"><small>DXY · US Dollar Index</small><div class="v" id="dxyPrice">Loading…</div><div class="d" id="dxySub">Dollar ki taqat</div></div>
       <div class="card"><small>Fear &amp; Greed Index</small><div class="v" id="fngVal">Loading…</div><div class="d" id="fngSub">Crypto mood</div></div>
     </div>
@@ -99,9 +100,9 @@
 <nav class="bnav" id="bottomNav"></nav>
 
 <div class="modal" id="articleModal" onclick="if(event.target===this)closeArticle()"><div class="sheet" id="articleSheet"></div></div>
-<script src="js/app.js?v=3"></script>
-<script src="js/market.js?v=3"></script>
-<script src="js/news.js?v=3"></script>
-<script>setLang(lang);buildCats();renderSaved();loadNews();loadCalendar();setInterval(()=>loadNews(),120000);setInterval(loadCalendar,1800000);</script>
+<script src="js/app.js?v=4"></script>
+<script src="js/market.js?v=4"></script>
+<script src="js/news.js?v=4"></script>
+<script>setLang(lang);buildCats();renderSaved();loadNews();loadCalendar();setInterval(()=>loadNews(),60000);setInterval(loadCalendar,1800000);</script>
 </body>
 </html>

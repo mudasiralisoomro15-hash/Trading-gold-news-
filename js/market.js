@@ -12,22 +12,24 @@ async function loadGold(){try{const r=await fetch("https://api.gold-api.com/pric
   $("goldPrice").innerHTML=fmt$(p)+arrow;if(firstGold===null)firstGold=p;lastGold=p;MKT.gold={v:p,dir:p>firstGold?1:p<firstGold?-1:0};renderMarket();
   $("goldSub").textContent=t("goldSub")+" · "+new Date().toLocaleTimeString("en-GB",{timeZone:"Asia/Karachi",hour12:false})+" PKT";
  }catch(e){if(lastGold===null)$("goldPrice").textContent=t("loadFail");}}
-loadGold();setInterval(loadGold,5000);
+loadGold();setInterval(loadGold,2000);
 
 const livePx={};
-function showPx(sym,price,src){livePx[sym]=price;const el=$(sym==="BTC"?"btcPrice":"ethPrice");el.textContent=fmt$(price);
-  $(sym==="BTC"?"btcSub":"ethSub").textContent=src+" · "+new Date().toLocaleTimeString("en-GB",{timeZone:"Asia/Karachi",hour12:false})+" PKT";}
+function showPx(sym,price,src){livePx[sym]=price;const el=$(sym==="BTC"?"btcPrice":sym==="ETH"?"ethPrice":"solPrice");el.textContent=fmt$(price);
+  $(sym==="BTC"?"btcSub":sym==="ETH"?"ethSub":"solSub").textContent=src+" · "+new Date().toLocaleTimeString("en-GB",{timeZone:"Asia/Karachi",hour12:false})+" PKT";}
 function krakenWS(){try{const ws=new WebSocket("wss://ws.kraken.com");
-  ws.onopen=()=>ws.send(JSON.stringify({event:"subscribe",pair:["XBT/USD","ETH/USD"],subscription:{name:"ticker"}}));
+  ws.onopen=()=>ws.send(JSON.stringify({event:"subscribe",pair:["XBT/USD","ETH/USD","SOL/USD"],subscription:{name:"ticker"}}));
   ws.onmessage=m=>{try{const d=JSON.parse(m.data);if(Array.isArray(d)&&d[1]&&d[1].c){const pair=d[3];
     if(pair==="XBT/USD")showPx("BTC",parseFloat(d[1].c[0]),"Kraken live");
-    if(pair==="ETH/USD")showPx("ETH",parseFloat(d[1].c[0]),"Kraken live");}}catch(e){}};
+    if(pair==="ETH/USD")showPx("ETH",parseFloat(d[1].c[0]),"Kraken live");
+    if(pair==="SOL/USD")showPx("SOL",parseFloat(d[1].c[0]),"Kraken live");}}catch(e){}};
   ws.onclose=()=>setTimeout(krakenWS,8000);ws.onerror=()=>{try{ws.close()}catch(e){}};
  }catch(e){}}
 krakenWS();
-async function cgFallback(){try{const r=await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd");const j=await r.json();
+async function cgFallback(){try{const r=await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd");const j=await r.json();
   if(j.bitcoin&&!livePx.BTC)showPx("BTC",j.bitcoin.usd,"CoinGecko");
-  if(j.ethereum&&!livePx.ETH)showPx("ETH",j.ethereum.usd,"CoinGecko");}catch(e){}}
+  if(j.ethereum&&!livePx.ETH)showPx("ETH",j.ethereum.usd,"CoinGecko");
+  if(j.solana&&!livePx.SOL)showPx("SOL",j.solana.usd,"CoinGecko");}catch(e){}}
 cgFallback();setInterval(cgFallback,30000);
 
 async function loadDXY(){try{const txt=await fetchTextFallback("https://stooq.com/q/l/?s=dx.f&f=sd2t2ohlcv&h&e=csv");
