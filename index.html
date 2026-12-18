@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Crypto Gold Live — XAUUSD & Crypto High-Impact News</title>
 <meta name="description" content="Live gold (XAUUSD), Bitcoin, Ethereum prices and high-impact world news with Gold & Crypto impact scores.">
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
 <header>
@@ -37,6 +37,10 @@
     <h2 class="sec" data-i18n="topImpact">Sab Se Zyada Asar Wali Khabrein</h2>
     <p class="note" data-i18n="topImpactNote">Sirf high-impact news — halki khabrein filter ho jati hain. Har khabar par Gold aur Crypto score hai.</p>
     <div class="news" id="homeNews"><div class="empty" data-i18n="loadingNews">Khabrein load ho rahi hain…</div></div>
+    <h2 class="sec" data-i18n="trumpTitle">Trump High-Impact News</h2>
+    <p class="note" data-i18n="trumpNote">Trump ki woh khabrein jo crypto aur gold ko hila sakti hain — crypto, tariff, Fed aur dollar par bayan.</p>
+    <div class="news" id="homeTrump"><div class="empty" data-i18n="loadingTrump">Trump khabrein load ho rahi hain…</div></div>
+    <div class="toolbar"><button class="chip on" onclick="go('trump')" data-i18n="trumpAll">Saari Trump Khabrein</button></div>
   </section>
 
   <!-- NEWS -->
@@ -52,6 +56,18 @@
     <div class="toolbar" id="catBar"></div>
     <p class="note" id="newsStatus"></p>
     <div class="news" id="newsList"><div class="empty" data-i18n="loadingNews">Khabrein load ho rahi hain…</div></div>
+  </section>
+
+  <!-- TRUMP -->
+  <section class="page" id="page-trump">
+    <h2 class="sec" data-i18n="trumpTitle">Trump High-Impact News</h2>
+    <p class="note" data-i18n="trumpNote">Trump ki woh khabrein jo crypto aur gold ko hila sakti hain — crypto, tariff, Fed aur dollar par bayan.</p>
+    <div class="toolbar">
+      <button class="chip" onclick="loadTrump(true)" data-i18n="refresh">Refresh</button>
+      <a class="chip" href="https://truthsocial.com/@realDonaldTrump" target="_blank" rel="noopener" data-i18n="trumpTruth">Truth Social par Trump</a>
+    </div>
+    <p class="note" id="trumpStatus"></p>
+    <div class="news" id="trumpList"><div class="empty" data-i18n="loadingTrump">Trump khabrein load ho rahi hain…</div></div>
   </section>
 
   <!-- CALENDAR -->
@@ -91,7 +107,7 @@
     <h2 class="sec" data-i18n="savedNews">Saved News</h2>
     <div class="news" id="savedList"></div>
     <h2 class="sec" data-i18n="sources">Sources</h2>
-    <p class="note">CoinDesk · CoinTelegraph · Decrypt · Federal Reserve · BBC Business · MarketWatch · The Block · Bitcoin Magazine · FXStreet · Investing.com · Reuters · Bloomberg · World wires (BOJ / ECB / Fed / Gold) · Forex Factory Calendar · Kraken · CoinGecko · gold-api.com · alternative.me</p>
+    <p class="note">Trump / Truth Social reports · CoinDesk · CoinTelegraph · Decrypt · Federal Reserve · BBC Business · MarketWatch · The Block · Bitcoin Magazine · FXStreet · Investing.com · Reuters · Bloomberg · World wires (BOJ / ECB / Fed / Gold) · Forex Factory Calendar · Kraken · CoinGecko · gold-api.com · alternative.me</p>
   </section>
 </main>
 
@@ -100,9 +116,9 @@
 <nav class="bnav" id="bottomNav"></nav>
 
 <div class="modal" id="articleModal" onclick="if(event.target===this)closeArticle()"><div class="sheet" id="articleSheet"></div></div>
-<script src="js/app.js?v=4"></script>
-<script src="js/market.js?v=4"></script>
-<script src="js/news.js?v=4"></script>
-<script>setLang(lang);buildCats();renderSaved();loadNews();loadCalendar();setInterval(()=>loadNews(),60000);setInterval(loadCalendar,1800000);</script>
+<script src="js/app.js?v=5"></script>
+<script src="js/market.js?v=5"></script>
+<script src="js/news.js?v=5"></script>
+<script>setLang(lang);buildCats();renderSaved();loadNews();loadTrump();loadCalendar();setInterval(()=>loadNews(),60000);setInterval(()=>loadTrump(),60000);setInterval(loadCalendar,1800000);</script>
 </body>
 </html>

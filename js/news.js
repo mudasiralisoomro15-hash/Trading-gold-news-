@@ -169,10 +169,10 @@ function renderNews(){const q=($("search").value||"").toLowerCase();
   translateVisible();}
 function toggleBookmark(encId){const id=decodeURIComponent(encId);
   if(bookmarks.some(b=>b.id===id))bookmarks=bookmarks.filter(b=>b.id!==id);
-  else{const s=stories.find(x=>x.id===id);if(s)bookmarks.unshift(s);}
+  else{const s=stories.find(x=>x.id===id)||trumpStories.find(x=>x.id===id);if(s)bookmarks.unshift(s);}
   localStorage.setItem("cgl_bookmarks",JSON.stringify(bookmarks));renderNews();renderSaved();}
 function openArticle(encId){const id=decodeURIComponent(encId);
-  const s=stories.find(x=>x.id===id)||bookmarks.find(x=>x.id===id);if(!s)return;
+  const s=stories.find(x=>x.id===id)||trumpStories.find(x=>x.id===id)||bookmarks.find(x=>x.id===id);if(!s)return;
   const saved=bookmarks.some(b=>b.id===s.id);
   const top=Math.max(s.gold,s.crypto)>=80;
   const when=new Date(s.ts).toLocaleString("en-GB",{timeZone:"Asia/Karachi",weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false})+" PKT";
@@ -267,4 +267,49 @@ function translateVisible(){
     el.dataset.trDone="1";
     translateText(orig).then(tr=>{if(lang==="ur"&&tr&&tr!==orig)el.textContent=tr;});
   });
+}
+
+
+/* ---------- Trump high-impact news ----------
+   Trump ki sirf woh khabrein jo crypto/gold hila sakti hain.
+   Sources: Google News wires (Truth Social posts ki reporting samait).
+   Har minute refresh, halki siyasi khabrein filter ho jati hain. */
+const TRUMP_FEEDS=[
+ ["Trump Wires",GN("Trump crypto Bitcoin stablecoin")],
+ ["Trump Wires",GN("Trump Truth Social crypto Bitcoin")],
+ ["Trump Wires",GN("Trump tariff Federal Reserve interest rate dollar gold")],
+ ["Trump Wires",GN("Trump executive order crypto reserve SEC regulation")],
+ ["Trump Wires",GN("Trump China tariff war shutdown economy")]
+];
+let trumpStories=[],trumpLoading=false,trumpOkCount=0;
+const TRUMP_STRONG=/crypto|bitcoin|btc|ethereum|stablecoin|digital asset|tariff|federal reserve|interest rate|rate cut|rate hike|gold|dollar|sec |regulation|executive order|reserve|shutdown|china|war|sanction|oil|treasury|powell/i;
+function isTrumpHighImpact(s){
+  const text=s.title+" "+(s.desc||"");
+  if(!/trump/i.test(text))return false;
+  if(!TRUMP_STRONG.test(text))return false;
+  return Math.max(s.gold,s.crypto)>=34;
+}
+async function loadTrump(manual){
+  if(trumpLoading)return;trumpLoading=true;trumpOkCount=0;
+  const seen=new Set(trumpStories.map(s=>s.id));let fresh=[];
+  await Promise.allSettled(TRUMP_FEEDS.map(async([src,url])=>{
+    const items=await fetchFeed(src,url);
+    trumpOkCount++;
+    items.forEach(s=>{if(!seen.has(s.id)&&isTrumpHighImpact(s)){seen.add(s.id);fresh.push(s);}});
+    const byId=new Map(trumpStories.map(s=>[s.id,s]));
+    fresh.forEach(s=>{if(!byId.has(s.id))byId.set(s.id,s);});
+    trumpStories=[...byId.values()].sort((a,b)=>b.ts-a.ts).slice(0,60);
+    renderTrump();
+  }));
+  trumpLoading=false;renderTrump();
+}
+function renderTrump(){
+  const listEl=$("trumpList"),homeEl=$("homeTrump"),st=$("trumpStatus");
+  if(!listEl)return;
+  const empty=`<div class="empty">${trumpLoading?t("loadingTrump"):t("noTrump")}</div>`;
+  listEl.innerHTML=trumpStories.length?trumpStories.map(storyCard).join(""):empty;
+  if(homeEl)homeEl.innerHTML=trumpStories.length?trumpStories.slice(0,3).map(storyCard).join(""):empty;
+  if(st)st.textContent=trumpLoading?t("loadingTrump")+" ("+trumpOkCount+"/"+TRUMP_FEEDS.length+")"
+    :(trumpOkCount?trumpOkCount+"/"+TRUMP_FEEDS.length+" "+t("newsPartial"):"");
+  translateVisible();
 }

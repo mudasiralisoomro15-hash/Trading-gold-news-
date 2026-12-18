@@ -25,7 +25,7 @@ const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 
 /* ---------- i18n ---------- */
 const I18N={
- en:{home:"Home",news:"News",calendar:"Calendar",prices:"Prices",profile:"Profile",
+ en:{home:"Home",news:"News",trump:"Trump",calendar:"Calendar",prices:"Prices",profile:"Profile",trumpTitle:"Trump High-Impact News",trumpNote:"Trump news that can move crypto and gold — crypto, tariffs, the Fed and the dollar. Updates every minute.",loadingTrump:"Loading Trump news…",trumpAll:"All Trump News",trumpTruth:"Trump on Truth Social",noTrump:"No high-impact Trump news loaded yet. Tap Refresh.",
  goldSub:"Live gold price, updated every 5 seconds",topImpact:"Top Impact Stories",
  topImpactNote:"High-impact news only — light stories are filtered out. Every story carries a Gold and Crypto score.",
  loadingNews:"Loading news…",newsTitle:"High-Impact News",
@@ -45,7 +45,7 @@ const I18N={
  noUpcoming:"No upcoming high-impact events in this week's calendar.",noPrevious:"No previous high-impact events this week.",
  forecast:"Forecast",previousV:"Previous",actual:"Actual",impact:"Impact",goldScore:"Gold Score",cryptoScore:"Crypto Score",
  today:"Today",tomorrow:"Tomorrow",thisWeek:"This Week",nextWeek:"Next Week",noEventsTab:"No high-impact events in this period.",nextNotPublished:"Next week calendar source ne abhi publish nahi kiya — jaise hi publish hoga, yahan aa jayega.",searchPh:"Search news…",dirNote:"Expected direction from keywords — not a guarantee.",srcName:"Source",minsAgo:"min ago",hrsAgo:"h ago",daysAgo:"d ago",justNow:"just now"},
- ur:{home:"Home",news:"Khabrein",calendar:"Calendar",prices:"Prices",profile:"Profile",
+ ur:{home:"Home",news:"Khabrein",trump:"Trump",calendar:"Calendar",prices:"Prices",profile:"Profile",trumpTitle:"Trump High-Impact Khabrein",trumpNote:"Trump ki woh khabrein jo crypto aur gold ko hila sakti hain — crypto, tariff, Fed aur dollar par bayan. Har minute update hoti hain.",loadingTrump:"Trump khabrein load ho rahi hain…",trumpAll:"Saari Trump Khabrein",trumpTruth:"Truth Social par Trump",noTrump:"Abhi high-impact Trump khabar load nahi hui. Refresh dabayein.",
  goldSub:"Live gold price, har 5 second update",topImpact:"Sab Se Zyada Asar Wali Khabrein",
  topImpactNote:"Sirf high-impact news — halki khabrein filter ho jati hain. Har khabar par Gold aur Crypto score hai.",
  loadingNews:"Khabrein load ho rahi hain…",newsTitle:"High-Impact Khabrein",
@@ -68,17 +68,17 @@ const I18N={
 };
 let lang=localStorage.getItem("cgl_lang")||"ur";
 const t=k=>(I18N[lang]&&I18N[lang][k])||I18N.en[k]||k;
-const PAGES=[["home","⌂"],["news","▤"],["calendar","▦"],["prices","◈"],["profile","◉"]];
+const PAGES=[["home","⌂"],["news","▤"],["trump","★"],["calendar","▦"],["prices","◈"],["profile","◉"]];
 let curPage="home";
 function buildNav(){
   $("topNav").innerHTML=PAGES.map(([p])=>`<button data-page="${p}" class="${p===curPage?"on":""}" onclick="go('${p}')">${t(p)}</button>`).join("");
   $("bottomNav").innerHTML=PAGES.map(([p,ic])=>`<button data-page="${p}" class="${p===curPage?"on":""}" onclick="go('${p}')"><b>${ic}</b>${t(p)}</button>`).join("");
 }
-function go(p){curPage=p;document.querySelectorAll(".page").forEach(s=>s.classList.toggle("on",s.id==="page-"+p));buildNav();window.scrollTo({top:0,behavior:"smooth"});if(p==="profile")renderSaved();if(p==="prices")loadPrices();}
+function go(p){curPage=p;document.querySelectorAll(".page").forEach(s=>s.classList.toggle("on",s.id==="page-"+p));buildNav();window.scrollTo({top:0,behavior:"smooth"});if(p==="profile")renderSaved();if(p==="prices")loadPrices();if(p==="trump")loadTrump();}
 function setLang(l){lang=l;localStorage.setItem("cgl_lang",l);
   $("langEn").classList.toggle("on",l==="en");$("langUr").classList.toggle("on",l==="ur");
   document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=t(el.dataset.i18n));
-  $("search").placeholder=t("searchPh");buildNav();buildCats();renderNews();renderSaved();renderCalendar();updateNewsStatus();renderMarket();}
+  $("search").placeholder=t("searchPh");buildNav();buildCats();renderNews();renderTrump();renderSaved();renderCalendar();updateNewsStatus();renderMarket();}
 
 /* ---------- Calendar ---------- */
 let calEvents=null,calFailed=false;
