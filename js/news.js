@@ -275,19 +275,20 @@ function translateVisible(){
    Sources: Google News wires (Truth Social posts ki reporting samait).
    Har minute refresh, halki siyasi khabrein filter ho jati hain. */
 const TRUMP_FEEDS=[
- ["Trump Wires",GN("Trump crypto Bitcoin stablecoin")],
- ["Trump Wires",GN("Trump Truth Social crypto Bitcoin")],
- ["Trump Wires",GN("Trump tariff Federal Reserve interest rate dollar gold")],
- ["Trump Wires",GN("Trump executive order crypto reserve SEC regulation")],
- ["Trump Wires",GN("Trump China tariff war shutdown economy")]
+ ["Trump Wires",GN("Trump crypto Bitcoin stablecoin when:30d")],
+ ["Trump Wires",GN("Trump Truth Social crypto Bitcoin when:30d")],
+ ["Trump Wires",GN("Trump tariff Federal Reserve interest rate dollar gold when:30d")],
+ ["Trump Wires",GN("Trump executive order crypto reserve SEC regulation when:30d")],
+ ["Trump Wires",GN("Trump China tariff war shutdown economy when:30d")]
 ];
 let trumpStories=[],trumpLoading=false,trumpOkCount=0;
+try{const tc=JSON.parse(localStorage.getItem("cgl_trump_cache")||"[]");if(Array.isArray(tc))trumpStories=tc;}catch(e){}
 const TRUMP_STRONG=/crypto|bitcoin|btc|ethereum|stablecoin|digital asset|tariff|federal reserve|interest rate|rate cut|rate hike|gold|dollar|sec |regulation|executive order|reserve|shutdown|china|war|sanction|oil|treasury|powell/i;
 function isTrumpHighImpact(s){
   const text=s.title+" "+(s.desc||"");
   if(!/trump/i.test(text))return false;
   if(!TRUMP_STRONG.test(text))return false;
-  return Math.max(s.gold,s.crypto)>=34;
+  return Math.max(s.gold,s.crypto)>=26;
 }
 async function loadTrump(manual){
   if(trumpLoading)return;trumpLoading=true;trumpOkCount=0;
@@ -299,6 +300,7 @@ async function loadTrump(manual){
     const byId=new Map(trumpStories.map(s=>[s.id,s]));
     fresh.forEach(s=>{if(!byId.has(s.id))byId.set(s.id,s);});
     trumpStories=[...byId.values()].sort((a,b)=>b.ts-a.ts).slice(0,60);
+    try{localStorage.setItem("cgl_trump_cache",JSON.stringify(trumpStories.slice(0,30)));}catch(e){}
     renderTrump();
   }));
   trumpLoading=false;renderTrump();
